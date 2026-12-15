@@ -4,9 +4,9 @@ pub mod models;
 pub mod parsers;
 pub mod td_groups;
 
-use crate::config::find_ci_file;
+use crate::config::{detect_language_subdir, find_ci_file, read_verinfo};
 use idf::IdfStore;
-use idf_reader::IdfArchive;
+use idf_reader::{build_key_ring, IdfArchive};
 use models::*;
 use regex::Regex;
 use serde_json::Value;
@@ -21,6 +21,7 @@ pub const DTC_FAMILIES: &[&str] = &[
 #[allow(dead_code)]
 pub struct Catalog {
     pub autodata_dir: PathBuf,
+    pub verinfo: Option<(String, String)>,
     pub idf: IdfStore,
 
     pub manufacturers: Vec<Manufacturer>,
@@ -52,7 +53,16 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    pub fn load(autodata_dir: &Path, mut progress: impl FnMut(&str)) -> Result<Self, String> {
+    #[allow(dead_code)]
+    pub fn load(autodata_dir: &Path, progress: impl FnMut(&str)) -> Result<Self, String> {
+        Self::load_with_key(autodata_dir, None, progress)
+    }
+
+    pub fn load_with_key(
+        autodata_dir: &Path,
+        custom_key: Option<&str>,
+        mut progress: impl FnMut(&str),
+    ) -> Result<Self, String> {
         let mids_path = find_ci_file(autodata_dir, "COMMON", "MIDS.IDF").ok_or_else(|| {
             format!(
                 "COMMON/MIDS.IDF not found under {}. Open F3 Set-up and set the AutoData Directory to your folder containing COMMON/, ENG/, and GRAPHICS/ .IDF files.",
@@ -60,29 +70,33 @@ impl Catalog {
             )
         })?;
 
+        let key_ring = build_key_ring(custom_key);
+        let lang_sub = detect_language_subdir(autodata_dir);
+        let verinfo = read_verinfo(autodata_dir);
+
         progress("Opening .IDF container directory tables...");
-        let idf = IdfStore::open(autodata_dir)?;
+        let idf = IdfStore::open_with_key(autodata_dir, custom_key)?;
 
         progress("Loading SCRIPT labels, strings, and reference tables...");
-        let script = find_ci_file(autodata_dir, "ENG", "SCRIPT.IDF")
-            .and_then(|p| IdfArchive::open(&p).ok())
+        let script = find_ci_file(autodata_dir, &lang_sub, "SCRIPT.IDF")
+            .and_then(|p| IdfArchive::open_with_keys(&p, &key_ring).ok())
             .map(|a| parsers::parse_script_tables(&a))
             .unwrap_or_default();
 
-        let cdscrstr = find_ci_file(autodata_dir, "ENG", "CDSCRSTR.IDF")
-            .and_then(|p| IdfArchive::open(&p).ok())
+        let cdscrstr = find_ci_file(autodata_dir, &lang_sub, "CDSCRSTR.IDF")
+            .and_then(|p| IdfArchive::open_with_keys(&p, &key_ring).ok())
             .map(|a| parsers::parse_cdscrstr(&a))
             .unwrap_or_default();
 
-        let general_ref = find_ci_file(autodata_dir, "ENG", "GENERAL.IDF")
-            .and_then(|p| IdfArchive::open(&p).ok())
+        let general_ref = find_ci_file(autodata_dir, &lang_sub, "GENERAL.IDF")
+            .and_then(|p| IdfArchive::open_with_keys(&p, &key_ring).ok())
             .map(|a| parsers::parse_general_ref(&a))
             .unwrap_or_default();
 
         let sg_phases = extract_sg_phases(&script);
 
         progress("Decrypting & indexing vehicle tree from COMMON/MIDS.IDF...");
-        let mids_arch = IdfArchive::open(&mids_path)?;
+        let mids_arch = IdfArchive::open_with_keys(&mids_path, &key_ring)?;
 
         let mut mans_raw: HashMap<String, Manufacturer> = HashMap::new();
         let mut models_raw: HashMap<String, VehicleModel> = HashMap::new();
@@ -369,6 +383,7 @@ impl Catalog {
 
         Ok(Self {
             autodata_dir: autodata_dir.to_path_buf(),
+            verinfo,
             idf,
             manufacturers,
             mans_by_id,
@@ -994,6 +1009,32 @@ mod tests {
             .expect("synthetic BMP hotspot trailer parses");
         assert_eq!(hs.spots.len(), 1);
         assert_eq!(hs.spots[0].label, "A1");
+
+        // Verify FIPS 180-4 SHA-1 helper, hex/passphrase parsing, and clear VERINFO error reporting
+        let abc_sha1 = idf_reader::sha1_digest(b"abc");
+        assert_eq!(
+            abc_sha1,
+            [
+                0xa9, 0x99, 0x3e, 0x36, 0x47, 0x06, 0x81, 0x6a, 0xba, 0x3e, 0x25, 0x71, 0x78,
+                0x50, 0xc2, 0x6c, 0x9c, 0xd0, 0xd8, 0x9d,
+            ]
+        );
+        assert_eq!(
+            idf_reader::parse_archive_key("a9993e364706816aba3e25717850c26c9cd0d89d"),
+            Some(abc_sha1)
+        );
+        assert_eq!(idf_reader::parse_archive_key("abc"), Some(abc_sha1));
+
+        // Corrupt MIDLINKS.IDF + add VERINFO.DAT to confirm actionable version error
+        std::fs::write(
+            tmp.join("COMMON").join("VERINFO.DAT"),
+            "[PRODUCT INFORMATION]\r\nProductCode=CDA3.38\r\nVersionNo=8.500\r\n",
+        )
+        .unwrap();
+        std::fs::write(tmp.join("COMMON").join("MIDLINKS.IDF"), [0xAAu8; 64]).unwrap();
+        let err = Catalog::load(&tmp, |_| {}).err().expect("bad key should error cleanly");
+        assert!(err.contains("CDA3.38"), "expected VERINFO product in error: {err}");
+        assert!(err.contains("8.500"), "expected VERINFO version in error: {err}");
 
         let _ = std::fs::remove_dir_all(&tmp);
     }

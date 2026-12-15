@@ -25,7 +25,7 @@ use doc_reader::{show_doc_list_reader, DocReaderState};
 use dtc::{
     render_dtc_detail, show_global_dtc_screen, show_help_modal, show_info_modal,
     show_quick_search_modal, show_recent_vehicles_modal, show_setup_modal,
-    show_vehicle_type_modal, DtcBrowserState,
+    show_vehicle_type_modal, DtcBrowserState, SetupAction,
 };
 use egui::{Color32, CornerRadius, FontId, RichText, Sense, Stroke, Ui, Vec2};
 use illustrations::{
@@ -330,6 +330,10 @@ pub struct OpenWorkshopApp {
     config: AppConfig,
     autodata_dir: PathBuf,
     setup_dir_buf: String,
+    setup_key_buf: String,
+    loading_key: Option<String>,
+    loading_persist: bool,
+    setup_close_on_ready: bool,
     catalog: Option<Arc<Catalog>>,
     loader_rx: Option<mpsc::Receiver<LoadMessage>>,
     load_status: String,
@@ -391,9 +395,14 @@ impl OpenWorkshopApp {
         apply_theme(&cc.egui_ctx, config.theme, config.ui_scale);
         let icons = IconAtlas::load(&cc.egui_ctx);
 
+        let initial_key = config.archive_key.clone();
         let mut app = Self {
-            config,
             setup_dir_buf: autodata_dir.display().to_string(),
+            setup_key_buf: initial_key.clone().unwrap_or_default(),
+            loading_key: initial_key.clone(),
+            loading_persist: false,
+            setup_close_on_ready: false,
+            config,
             autodata_dir: autodata_dir.clone(),
             catalog: None,
             loader_rx: None,
@@ -432,27 +441,32 @@ impl OpenWorkshopApp {
             inline_dtc_popup: None,
             export_toast: None,
         };
-        app.start_loading(autodata_dir, cc.egui_ctx.clone());
+        app.start_loading(autodata_dir, initial_key, false, false, cc.egui_ctx.clone());
         app
     }
 
-    fn start_loading(&mut self, dir: PathBuf, ctx: egui::Context) {
-        self.autodata_dir = dir.clone();
+    fn start_loading(
+        &mut self,
+        dir: PathBuf,
+        archive_key: Option<String>,
+        persist_on_success: bool,
+        close_setup_on_ready: bool,
+        ctx: egui::Context,
+    ) {
         self.setup_dir_buf = dir.display().to_string();
-        self.catalog = None;
-        self.active_bundle = None;
-        self.preview_bundle = None;
-        self.ref_docs_cache.clear();
-        self.img_cache = ImageCache::default();
+        self.loading_key = archive_key.clone();
+        self.loading_persist = persist_on_success;
+        self.setup_close_on_ready = close_setup_on_ready;
         self.load_error = None;
         self.load_status = format!("Reading .IDF archives from {}...", dir.display());
 
         let (tx, rx) = mpsc::channel();
         self.loader_rx = Some(rx);
+        let ctx_bg = ctx.clone();
         std::thread::spawn(move || {
             let tx_p = tx.clone();
-            let ctx_p = ctx.clone();
-            let res = Catalog::load(&dir, move |msg| {
+            let ctx_p = ctx_bg.clone();
+            let res = Catalog::load_with_key(&dir, archive_key.as_deref(), move |msg| {
                 let _ = tx_p.send(LoadMessage::Progress(msg.to_string()));
                 ctx_p.request_repaint();
             });
@@ -464,24 +478,46 @@ impl OpenWorkshopApp {
                     let _ = tx.send(LoadMessage::Error(err));
                 }
             }
-            ctx.request_repaint();
+            ctx_bg.request_repaint();
         });
+        ctx.request_repaint();
     }
 
-    fn poll_loader(&mut self) {
+    fn poll_loader(&mut self, ctx: &egui::Context) {
         let mut finished = false;
         let mut ready_to_open: Option<(String, Screen)> = None;
         if let Some(ref rx) = self.loader_rx {
-            while let Ok(msg) = rx.try_recv() {
-                match msg {
-                    LoadMessage::Progress(s) => self.load_status = s,
-                    LoadMessage::Ready(cat) => {
+            loop {
+                match rx.try_recv() {
+                    Ok(LoadMessage::Progress(s)) => self.load_status = s,
+                    Ok(LoadMessage::Ready(cat)) => {
+                        self.autodata_dir = cat.autodata_dir.clone();
+                        self.setup_dir_buf = self.autodata_dir.display().to_string();
+                        if self.loading_persist {
+                            self.config.autodata_dir = Some(self.autodata_dir.clone());
+                            self.config.archive_key = self
+                                .loading_key
+                                .clone()
+                                .filter(|s| !s.trim().is_empty());
+                            self.config.save();
+                        }
+                        self.active_bundle = None;
+                        self.preview_bundle = None;
+                        self.ref_docs_cache.clear();
+                        self.img_cache = ImageCache::default();
+                        self.model_select = ModelSelectState::default();
                         self.model_select.ensure_valid(&cat);
                         if let Some(ref mid) = self.model_select.selected_mid {
                             self.preview_bundle = Some(VehicleBundle::init(&cat, mid));
                         }
                         self.catalog = Some(cat);
                         self.load_error = None;
+                        self.screen = Screen::ModelSelection;
+                        self.history.clear();
+                        if self.setup_close_on_ready {
+                            self.show_setup = false;
+                            self.setup_close_on_ready = false;
+                        }
                         if let Some(mid) = self.pending_open_mid.take() {
                             let target = self
                                 .pending_open_cat
@@ -491,16 +527,29 @@ impl OpenWorkshopApp {
                             ready_to_open = Some((mid, target));
                         }
                         finished = true;
+                        break;
                     }
-                    LoadMessage::Error(err) => {
+                    Ok(LoadMessage::Error(err)) => {
                         self.load_error = Some(err);
+                        self.setup_close_on_ready = false;
                         finished = true;
+                        break;
+                    }
+                    Err(mpsc::TryRecvError::Empty) => break,
+                    Err(mpsc::TryRecvError::Disconnected) => {
+                        self.load_error =
+                            Some("Archive loader thread stopped unexpectedly.".to_string());
+                        self.setup_close_on_ready = false;
+                        finished = true;
+                        break;
                     }
                 }
             }
         }
         if finished {
             self.loader_rx = None;
+        } else if self.loader_rx.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
         }
         if let Some((mid, target)) = ready_to_open {
             self.activate_vehicle(&mid, target);
@@ -1453,8 +1502,8 @@ impl OpenWorkshopApp {
 
 impl eframe::App for OpenWorkshopApp {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        self.poll_loader();
         let ctx = ui.ctx().clone();
+        self.poll_loader(&ctx);
         apply_theme(&ctx, self.config.theme, self.config.ui_scale);
         let pal = Palette::for_theme(self.config.theme);
         self.handle_shortcuts(&ctx);
@@ -1470,6 +1519,7 @@ impl eframe::App for OpenWorkshopApp {
             self.render_bottom_fkey_bar(ui, &pal);
         });
 
+        let mut splash_reset_auto = false;
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
@@ -1478,7 +1528,7 @@ impl eframe::App for OpenWorkshopApp {
             )
             .show(ui, |ui| {
                 let Some(cat) = self.catalog.clone() else {
-                    show_splash_screen(
+                    splash_reset_auto = show_splash_screen(
                         ui,
                         &pal,
                         &self.icons,
@@ -1692,14 +1742,44 @@ impl eframe::App for OpenWorkshopApp {
             help_tips,
         );
 
-        if let Some(new_dir) = show_setup_modal(
+        if splash_reset_auto {
+            self.config.autodata_dir = None;
+            self.config.archive_key = None;
+            self.config.save();
+            self.setup_key_buf.clear();
+            let detected = resolve_autodata_dir(None, &self.config);
+            self.start_loading(detected, None, false, true, ctx.clone());
+        }
+
+        let current_verinfo = self.catalog.as_ref().and_then(|c| c.verinfo.clone());
+        let is_loading = self.loader_rx.is_some();
+        let has_catalog = self.catalog.is_some();
+        if let Some(setup_act) = show_setup_modal(
             &ctx,
             &mut self.show_setup,
             &mut self.config,
             &self.autodata_dir,
+            current_verinfo.as_ref(),
             &mut self.setup_dir_buf,
+            &mut self.setup_key_buf,
+            is_loading,
+            &self.load_status,
+            self.load_error.as_deref(),
+            has_catalog,
         ) {
-            self.start_loading(new_dir, ctx.clone());
+            match setup_act {
+                SetupAction::Apply { dir, archive_key } => {
+                    self.start_loading(dir, archive_key, true, true, ctx.clone());
+                }
+                SetupAction::ResetAutoDetect => {
+                    self.config.autodata_dir = None;
+                    self.config.archive_key = None;
+                    self.config.save();
+                    self.setup_key_buf.clear();
+                    let detected = resolve_autodata_dir(None, &self.config);
+                    self.start_loading(detected, None, false, true, ctx.clone());
+                }
+            }
         }
 
         if let Some(detail) = self.inline_dtc_popup.clone() {
@@ -1729,7 +1809,8 @@ fn show_splash_screen(
     status: &str,
     error: Option<&str>,
     show_setup: &mut bool,
-) {
+) -> bool {
+    let mut reset_auto = false;
     ui.vertical_centered(|ui| {
         ui.add_space(72.0);
         egui::Frame::new()
@@ -1738,7 +1819,7 @@ fn show_splash_screen(
             .corner_radius(CornerRadius::same(6))
             .inner_margin(egui::Margin::symmetric(36, 28))
             .show(ui, |ui| {
-                ui.set_max_width(560.0);
+                ui.set_max_width(600.0);
                 if let Some(tex) = icons.get(IconId::AppLogo, true) {
                     ui.image((tex.id(), Vec2::splat(96.0)));
                 }
@@ -1758,23 +1839,29 @@ fn show_splash_screen(
                 if let Some(err) = error {
                     ui.label(
                         RichText::new(err)
-                            .color(Color32::from_rgb(255, 165, 160))
+                            .color(Color32::from_rgb(255, 175, 168))
                             .size(13.0),
                     );
                     ui.add_space(12.0);
-                    if ui
-                        .button("Open F3 Set-up & Choose AutoData Directory...")
-                        .clicked()
-                    {
-                        *show_setup = true;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui
+                            .button("Open F3 Set-up & Choose AutoData Directory...")
+                            .clicked()
+                        {
+                            *show_setup = true;
+                        }
+                        if ui.button("Reset to Auto-Detect").clicked() {
+                            reset_auto = true;
+                        }
+                    });
                 } else {
-                    ui.spinner();
+                    ui.add(egui::Spinner::new().size(24.0).color(pal.banner_fg));
                     ui.add_space(8.0);
                     ui.label(RichText::new(status).color(pal.banner_sub).size(13.5));
                 }
             });
     });
+    reset_auto
 }
 
 fn toolbar_nav_btn(ui: &mut Ui, pal: &Palette, glyph: &str, tooltip: &str) -> bool {

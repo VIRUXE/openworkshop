@@ -1,4 +1,4 @@
-use crate::config::{find_idf_root, is_valid_autodata_dir, resolve_autodata_dir, AppConfig, AppTheme};
+use crate::config::{find_idf_root, is_valid_autodata_dir, AppConfig, AppTheme};
 use crate::data::models::{DtcDetail, DtcSummary, VehicleClass};
 use crate::data::{Catalog, DTC_FAMILIES};
 use crate::theme::Palette;
@@ -440,20 +440,36 @@ pub fn show_recent_vehicles_modal(
     *open = keep_open && !picked;
 }
 
-/// F3 - Setup Modal (AutoData Directory, Theme, UI Scale, Fullscreen, Workshop Hourly Rate).
-/// Returns `Some(new_dir)` if the user changed the AutoData Directory and wants to reload.
+#[derive(Debug, Clone)]
+pub enum SetupAction {
+    Apply {
+        dir: PathBuf,
+        archive_key: Option<String>,
+    },
+    ResetAutoDetect,
+}
+
+/// F3 - Setup Modal (AutoData Directory, optional Archive Key, Theme, UI Scale, Fullscreen, Workshop Hourly Rate).
+#[allow(clippy::too_many_arguments)]
 pub fn show_setup_modal(
     ctx: &egui::Context,
     open: &mut bool,
     cfg: &mut AppConfig,
     current_dir: &PathBuf,
+    current_verinfo: Option<&(String, String)>,
     dir_edit_buf: &mut String,
-) -> Option<PathBuf> {
+    key_edit_buf: &mut String,
+    is_loading: bool,
+    load_status: &str,
+    load_error: Option<&str>,
+    has_loaded_catalog: bool,
+) -> Option<SetupAction> {
     if !*open {
         return None;
     }
-    let mut reload_dir = None;
+    let mut action = None;
     let mut keep_open = *open;
+    let mut close_clicked = false;
 
     if dir_edit_buf.is_empty() {
         *dir_edit_buf = current_dir.display().to_string();
@@ -462,7 +478,7 @@ pub fn show_setup_modal(
     egui::Window::new("F3 - Set-up & Preferences")
         .id(egui::Id::unique("openworkshop_setup_modal"))
         .open(&mut keep_open)
-        .default_size(egui::vec2(560.0, 360.0))
+        .default_size(egui::vec2(600.0, 440.0))
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .collapsible(false)
         .show(ctx, |ui| {
@@ -475,56 +491,134 @@ pub fn show_setup_modal(
             );
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.add(
+                ui.add_enabled(
+                    !is_loading,
                     egui::TextEdit::singleline(dir_edit_buf)
-                        .desired_width(370.0)
+                        .desired_width(420.0)
                         .hint_text(r"e.g. C:\ADCDA2"),
                 );
-                if ui.button("Apply").clicked() {
+                if ui
+                    .add_enabled(!is_loading, egui::Button::new("Apply"))
+                    .clicked()
+                {
                     let entered = PathBuf::from(dir_edit_buf.trim());
                     let resolved = find_idf_root(&entered).unwrap_or(entered);
                     *dir_edit_buf = resolved.display().to_string();
-                    cfg.autodata_dir = Some(resolved.clone());
-                    cfg.save();
-                    reload_dir = Some(resolved);
+                    let key_opt = {
+                        let k = key_edit_buf.trim();
+                        if k.is_empty() {
+                            None
+                        } else {
+                            Some(k.to_string())
+                        }
+                    };
+                    action = Some(SetupAction::Apply {
+                        dir: resolved,
+                        archive_key: key_opt,
+                    });
                 }
             });
             ui.horizontal(|ui| {
-                if ui.button("Browse Folder...").clicked() {
+                ui.label(RichText::new("Archive Key (optional):").size(12.0));
+                ui.add_enabled(
+                    !is_loading,
+                    egui::TextEdit::singleline(key_edit_buf)
+                        .desired_width(305.0)
+                        .hint_text("Leave blank for 3.45 (CDA3.44), or enter key / 40-hex SHA-1"),
+                );
+            });
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(!is_loading, egui::Button::new("Browse Folder..."))
+                    .clicked()
+                {
                     if let Some(folder) = rfd::FileDialog::new()
                         .set_title("Select AutoData Directory (containing COMMON/, ENG/, GRAPHICS/ .IDF files)")
                         .pick_folder()
                     {
                         let resolved = find_idf_root(&folder).unwrap_or(folder);
                         *dir_edit_buf = resolved.display().to_string();
-                        cfg.autodata_dir = Some(resolved.clone());
-                        cfg.save();
-                        reload_dir = Some(resolved);
+                        let key_opt = {
+                            let k = key_edit_buf.trim();
+                            if k.is_empty() {
+                                None
+                            } else {
+                                Some(k.to_string())
+                            }
+                        };
+                        action = Some(SetupAction::Apply {
+                            dir: resolved,
+                            archive_key: key_opt,
+                        });
                     }
                 }
-                if cfg.autodata_dir.is_some() && ui.button("Reset to Auto-Detect").clicked() {
-                    cfg.autodata_dir = None;
-                    cfg.save();
-                    let detected = resolve_autodata_dir(None, cfg);
-                    *dir_edit_buf = detected.display().to_string();
-                    reload_dir = Some(detected);
+                if ui
+                    .add_enabled(!is_loading, egui::Button::new("Reset to Auto-Detect"))
+                    .clicked()
+                {
+                    action = Some(SetupAction::ResetAutoDetect);
                 }
-                let valid = is_valid_autodata_dir(current_dir);
-                if valid {
+                if has_loaded_catalog && load_error.is_none() && !is_loading {
+                    let ver_suffix = current_verinfo
+                        .map(|(p, v)| format!(" ({p} / {v})"))
+                        .unwrap_or_default();
                     ui.label(
-                        RichText::new("Valid .IDF directory")
+                        RichText::new(format!("Loaded cleanly{ver_suffix}"))
                             .size(12.0)
                             .color(Color32::from_rgb(26, 148, 56)),
                     );
-                } else {
+                } else if !is_loading && !is_valid_autodata_dir(&PathBuf::from(dir_edit_buf.trim())) {
                     ui.label(
-                        RichText::new("COMMON/MIDS.IDF not found at active path")
+                        RichText::new("COMMON/MIDS.IDF not found at entered path")
                             .size(12.0)
                             .color(Color32::from_rgb(202, 32, 28)),
                     );
                 }
             });
+
+            if is_loading {
+                ui.add_space(6.0);
+                egui::Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(35, 128, 232, 24))
+                    .stroke(Stroke::new(1.0, Color32::from_rgb(35, 128, 232)))
+                    .corner_radius(CornerRadius::same(4))
+                    .inner_margin(egui::Margin::symmetric(10, 6))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(RichText::new(load_status).size(12.0));
+                        });
+                    });
+            } else if let Some(err) = load_error {
+                ui.add_space(6.0);
+                egui::Frame::new()
+                    .fill(Color32::from_rgba_unmultiplied(202, 32, 28, 24))
+                    .stroke(Stroke::new(1.0, Color32::from_rgb(202, 32, 28)))
+                    .corner_radius(CornerRadius::same(4))
+                    .inner_margin(egui::Margin::symmetric(10, 8))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new("Could not open selected AutoData Directory")
+                                .strong()
+                                .size(12.5)
+                                .color(Color32::from_rgb(202, 32, 28)),
+                        );
+                        ui.label(RichText::new(err).size(11.5));
+                        if has_loaded_catalog {
+                            ui.label(
+                                RichText::new(format!(
+                                    "Your previous working archive ({}) is still active.",
+                                    current_dir.display()
+                                ))
+                                .size(11.5)
+                                .italics(),
+                            );
+                        }
+                    });
+            }
+
             if let Some(cfg_path) = AppConfig::config_path() {
+                ui.add_space(2.0);
                 ui.label(
                     RichText::new(format!("Config file: {}", cfg_path.display()))
                         .size(11.0)
@@ -595,10 +689,16 @@ pub fn show_setup_modal(
                     cfg.save();
                 }
             });
+            ui.add_space(6.0);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button("Close").clicked() {
+                    close_clicked = true;
+                }
+            });
         });
 
-    *open = keep_open;
-    reload_dir
+    *open = keep_open && !close_clicked;
+    action
 }
 
 /// F9 - Catalog Coverage & Keyboard Shortcuts Info Modal.
@@ -630,6 +730,13 @@ pub fn show_info_modal(ctx: &egui::Context, pal: &Palette, cat: &Catalog, open: 
                     .size(11.5)
                     .color(pal.text_muted),
             );
+            if let Some((ref prod, ref ver)) = cat.verinfo {
+                ui.label(
+                    RichText::new(format!("Archive Release: {prod} (VersionNo {ver})"))
+                        .size(11.5)
+                        .color(pal.text_muted),
+                );
+            }
             ui.separator();
             let s = &cat.stats;
             egui::Grid::new("info_stats_grid").striped(true).show(ui, |ui| {

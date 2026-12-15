@@ -20,6 +20,9 @@ pub struct AppConfig {
     /// Path to the AutoData installation directory containing `COMMON/`, `ENG/`, and `GRAPHICS/` `.IDF` files.
     #[serde(default, alias = "data_root")]
     pub autodata_dir: Option<PathBuf>,
+    /// Optional custom `.IDF` Blowfish key (either raw passphrase hashed with SHA-1, or 40-char hex SHA-1 digest).
+    #[serde(default)]
+    pub archive_key: Option<String>,
     #[serde(default)]
     pub theme: AppTheme,
     #[serde(default = "default_ui_scale")]
@@ -51,6 +54,7 @@ impl Default for AppConfig {
         Self {
             config_version: CURRENT_CONFIG_VERSION,
             autodata_dir: None,
+            archive_key: None,
             theme: AppTheme::ClassicWorkshop,
             ui_scale: 1.0,
             borderless_fullscreen: false,
@@ -197,4 +201,53 @@ fn find_ci_child(parent: &Path, target: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// Detect the language `.IDF` subfolder (`ENG/` by default, or any localized subfolder
+/// containing `SCRIPT.IDF` / `TDNOTES.IDF` such as `POR/`, `DEU/`, `FRA/`, `ESP/`).
+pub fn detect_language_subdir(root: &Path) -> String {
+    if find_ci_file(root, "ENG", "SCRIPT.IDF").is_some()
+        || find_ci_file(root, "ENG", "TDNOTES.IDF").is_some()
+    {
+        return "ENG".to_string();
+    }
+    if let Ok(rd) = fs::read_dir(root) {
+        let mut dirs: Vec<String> = rd
+            .flatten()
+            .filter(|e| e.path().is_dir())
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| !n.eq_ignore_ascii_case("COMMON") && !n.eq_ignore_ascii_case("GRAPHICS"))
+            .collect();
+        dirs.sort();
+        for name in dirs {
+            if find_ci_file(root, &name, "SCRIPT.IDF").is_some()
+                || find_ci_file(root, &name, "TDNOTES.IDF").is_some()
+            {
+                return name;
+            }
+        }
+    }
+    "ENG".to_string()
+}
+
+/// Parse `ProductCode` and `VersionNo` from `COMMON/VERINFO.DAT` if present.
+pub fn read_verinfo(root: &Path) -> Option<(String, String)> {
+    let path = find_ci_file(root, "COMMON", "VERINFO.DAT")?;
+    let raw = fs::read(path).ok()?;
+    let text = String::from_utf8_lossy(&raw);
+    let mut product = String::new();
+    let mut version = String::new();
+    for line in text.lines() {
+        let l = line.trim();
+        if let Some(rest) = l.strip_prefix("ProductCode=") {
+            product = rest.trim().to_string();
+        } else if let Some(rest) = l.strip_prefix("VersionNo=") {
+            version = rest.trim().to_string();
+        }
+    }
+    if product.is_empty() && version.is_empty() {
+        None
+    } else {
+        Some((product, version))
+    }
 }

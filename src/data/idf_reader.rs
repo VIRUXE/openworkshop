@@ -17,18 +17,21 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 
 const AES_KEY_16: [u8; 16] = [
     0x71, 0xe3, 0x43, 0xda, 0xa1, 0x61, 0xc0, 0x09, 0x90, 0xfa, 0x09, 0x12, 0xdb, 0x31, 0x0d, 0xf2,
 ];
 
-const BF_KEY_20: [u8; 20] = [
+/// Built-in 20-byte SHA-1 Blowfish keys for supported AutoData releases.
+const BF_KEY_CDA344: [u8; 20] = [
     0xd0, 0xcf, 0xc4, 0xe5, 0x87, 0xc6, 0x24, 0x70, 0x4f, 0xe7, 0xeb, 0x1e, 0xb5, 0x85, 0x8b, 0xf7,
     0x68, 0xeb, 0x14, 0x4b,
 ];
 
-const EXPECTED_BF_IV: [u8; 8] = [0xe4, 0x13, 0x4c, 0x45, 0x49, 0x8c, 0x3e, 0x15];
+const BUILTIN_BF_KEYS: &[(&str, [u8; 20])] = &[("AutoData 3.45 (CDA3.44)", BF_KEY_CDA344)];
+
+const EXPECTED_BF_IV_CDA344: [u8; 8] = [0xe4, 0x13, 0x4c, 0x45, 0x49, 0x8c, 0x3e, 0x15];
 const SAFENET_SIG: &[u8; 12] = b"*safenet\x01\x00\x00\x14";
 const RAINBOW_SIG: &[u8; 12] = b"*Rainbow\x14\x00\x00\x00";
 
@@ -39,29 +42,141 @@ const WDGRAPH_32810_SHA256: [u8; 32] = [
     0xab, 0x86, 0x88, 0xe5, 0xda, 0xa3, 0x1e, 0x7d, 0xcd, 0x58, 0xae, 0x0f, 0xfa, 0x19, 0xef, 0x57,
 ];
 
-struct CryptoCtx {
-    aes: Aes128,
+struct BfCtx {
     bf: Blowfish,
-    bf_iv: [u8; 8],
+    iv: [u8; 8],
 }
 
-fn crypto() -> &'static CryptoCtx {
-    static CTX: OnceLock<CryptoCtx> = OnceLock::new();
-    CTX.get_or_init(|| {
-        let aes = Aes128::new_from_slice(&AES_KEY_16).expect("valid 16-byte AES key");
-        let bf = Blowfish::new_from_slice(&BF_KEY_20).expect("valid 20-byte Blowfish key");
-        let mut iv_blk = [0u8; 8];
-        bf.encrypt_block((&mut iv_blk).into());
-        assert_eq!(
-            iv_blk, EXPECTED_BF_IV,
-            "Blowfish E(0) initial IV mismatch"
-        );
-        CryptoCtx {
-            aes,
-            bf,
-            bf_iv: iv_blk,
+fn aes_ctx() -> &'static Aes128 {
+    static AES: OnceLock<Aes128> = OnceLock::new();
+    AES.get_or_init(|| Aes128::new_from_slice(&AES_KEY_16).expect("valid 16-byte AES key"))
+}
+
+fn bf_ctx_for(key: [u8; 20]) -> Arc<BfCtx> {
+    static CACHE: OnceLock<Mutex<HashMap<[u8; 20], Arc<BfCtx>>>> = OnceLock::new();
+    let map = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = map.lock().unwrap();
+    if let Some(existing) = guard.get(&key) {
+        return existing.clone();
+    }
+    let bf = Blowfish::new_from_slice(&key).expect("valid 20-byte Blowfish key");
+    let mut iv = [0u8; 8];
+    bf.encrypt_block((&mut iv).into());
+    if key == BF_KEY_CDA344 {
+        assert_eq!(iv, EXPECTED_BF_IV_CDA344, "Blowfish E(0) initial IV mismatch");
+    }
+    let ctx = Arc::new(BfCtx { bf, iv });
+    guard.insert(key, ctx.clone());
+    ctx
+}
+
+/// Pure-Rust FIPS 180-4 SHA-1 used to hash custom user-supplied archive passphrases
+/// exactly as `TIDFEncryption` (`TDCP_sha1`) does.
+pub fn sha1_digest(data: &[u8]) -> [u8; 20] {
+    let mut h0: u32 = 0x6745_2301;
+    let mut h1: u32 = 0xEFCD_AB89;
+    let mut h2: u32 = 0x98BA_DCFE;
+    let mut h3: u32 = 0x1032_5476;
+    let mut h4: u32 = 0xC3D2_E1F0;
+
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut msg = Vec::with_capacity(data.len() + 72);
+    msg.extend_from_slice(data);
+    msg.push(0x80);
+    while (msg.len() % 64) != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_be_bytes());
+
+    let mut w = [0u32; 80];
+    for chunk in msg.chunks_exact(64) {
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes([
+                chunk[i * 4],
+                chunk[i * 4 + 1],
+                chunk[i * 4 + 2],
+                chunk[i * 4 + 3],
+            ]);
         }
-    })
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let (mut a, mut b, mut c, mut d, mut e) = (h0, h1, h2, h3, h4);
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A82_7999),
+                20..=39 => (b ^ c ^ d, 0x6ED9_EBA1),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1B_BCDC),
+                _ => (b ^ c ^ d, 0xCA62_C1D6),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        h0 = h0.wrapping_add(a);
+        h1 = h1.wrapping_add(b);
+        h2 = h2.wrapping_add(c);
+        h3 = h3.wrapping_add(d);
+        h4 = h4.wrapping_add(e);
+    }
+
+    let mut out = [0u8; 20];
+    out[0..4].copy_from_slice(&h0.to_be_bytes());
+    out[4..8].copy_from_slice(&h1.to_be_bytes());
+    out[8..12].copy_from_slice(&h2.to_be_bytes());
+    out[12..16].copy_from_slice(&h3.to_be_bytes());
+    out[16..20].copy_from_slice(&h4.to_be_bytes());
+    out
+}
+
+/// Parse a user-supplied archive key string: either a 40-char hex SHA-1 digest
+/// (optionally prefixed with `hex:`) or a raw passphrase hashed with SHA-1.
+pub fn parse_archive_key(spec: &str) -> Option<[u8; 20]> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let hex_cand = trimmed.strip_prefix("hex:").unwrap_or(trimmed).trim();
+    if hex_cand.len() == 40 && hex_cand.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let mut out = [0u8; 20];
+        for i in 0..20 {
+            out[i] = u8::from_str_radix(&hex_cand[i * 2..i * 2 + 2], 16).ok()?;
+        }
+        return Some(out);
+    }
+    Some(sha1_digest(trimmed.as_bytes()))
+}
+
+/// Assemble the ordered Blowfish key ring to probe against `.IDF` headers:
+/// explicit custom key -> `AUTODATA_KEY` env var -> built-in release keys.
+pub fn build_key_ring(custom_key: Option<&str>) -> Vec<[u8; 20]> {
+    let mut keys = Vec::new();
+    if let Some(spec) = custom_key {
+        if let Some(k) = parse_archive_key(spec) {
+            keys.push(k);
+        }
+    }
+    if let Ok(env_k) = std::env::var("AUTODATA_KEY") {
+        if let Some(k) = parse_archive_key(&env_k) {
+            if !keys.contains(&k) {
+                keys.push(k);
+            }
+        }
+    }
+    for &(_, k) in BUILTIN_BF_KEYS {
+        if !keys.contains(&k) {
+            keys.push(k);
+        }
+    }
+    keys
 }
 
 /// Decode the 20-byte outer file probe signature (port of 0x149B4F0 / 0x149B58B).
@@ -98,7 +213,7 @@ fn special_xor_in_place(buf: &mut [u8], phys_offset: u64, head12: &[u8; 12]) {
     if buf.is_empty() {
         return;
     }
-    let aes = &crypto().aes;
+    let aes = aes_ctx();
     let mut cur_epoch: Option<u32> = None;
     let mut mask = [0u8; 16];
 
@@ -119,10 +234,10 @@ fn special_xor_in_place(buf: &mut [u8], phys_offset: u64, head12: &[u8; 12]) {
 }
 
 /// Decrypt one independent DCPcrypt Blowfish CBC buffer in place (including 1..7 byte CFB tail).
-fn bf_decrypt_in_place(buf: &mut [u8]) {
-    let ctx = crypto();
+fn bf_decrypt_in_place(buf: &mut [u8], key: [u8; 20]) {
+    let ctx = bf_ctx_for(key);
     let bf = &ctx.bf;
-    let mut chain = ctx.bf_iv;
+    let mut chain = ctx.iv;
 
     let full_end = buf.len() & !7;
     for chunk in buf[..full_end].chunks_exact_mut(8) {
@@ -270,7 +385,7 @@ enum OuterMode {
 pub struct IdfArchive {
     pub path: PathBuf,
     outer: OuterMode,
-    encrypted: bool,
+    bf_key: Option<[u8; 20]>,
     logical_size: u64,
     pub keys: Vec<String>,
     pub index: HashMap<String, ChunkLoc>,
@@ -278,7 +393,13 @@ pub struct IdfArchive {
 }
 
 impl IdfArchive {
+    #[allow(dead_code)]
     pub fn open(path: &Path) -> Result<Self, String> {
+        let ring = build_key_ring(None);
+        Self::open_with_keys(path, &ring)
+    }
+
+    pub fn open_with_keys(path: &Path, key_ring: &[[u8; 20]]) -> Result<Self, String> {
         let mut fh = File::open(path).map_err(|e| format!("open {}: {e}", path.display()))?;
         let file_len = fh
             .metadata()
@@ -310,23 +431,41 @@ impl IdfArchive {
         };
 
         // Read first 10 logical bytes and detect plaintext vs Blowfish-CBC encrypted ID header.
-        let mut head10 = [0u8; 10];
-        read_logical_exact(&mut fh, outer, 0, &mut head10)
+        let mut raw_head10 = [0u8; 10];
+        read_logical_exact(&mut fh, outer, 0, &mut raw_head10)
             .map_err(|e| format!("read header {}: {e}", path.display()))?;
 
-        let encrypted = if &head10[0..2] == b"ID" {
-            false
+        let (bf_key, head10) = if &raw_head10[0..2] == b"ID" {
+            (None, raw_head10)
         } else {
-            bf_decrypt_in_place(&mut head10);
-            if &head10[0..2] != b"ID" {
-                return Err(format!(
-                    "{}: not an ID container (header {:02x} {:02x})",
-                    path.display(),
-                    head10[0],
-                    head10[1]
-                ));
+            let mut matched: Option<([u8; 20], [u8; 10])> = None;
+            let mut last_hdr = [0u8; 2];
+            for &candidate in key_ring {
+                let mut probe = raw_head10;
+                bf_decrypt_in_place(&mut probe, candidate);
+                last_hdr = [probe[0], probe[1]];
+                if &probe[0..2] == b"ID" {
+                    let w = u32::from_le_bytes([probe[2], probe[3], probe[4], probe[5]]) as usize;
+                    let c = u32::from_le_bytes([probe[6], probe[7], probe[8], probe[9]]) as u64;
+                    let stride = (w as u64).saturating_add(8);
+                    let needed = stride.saturating_add(c.saturating_mul(stride));
+                    if (2..=255).contains(&w) && needed <= logical_size {
+                        matched = Some((candidate, probe));
+                        break;
+                    }
+                }
             }
-            true
+            match matched {
+                Some((k, h)) => (Some(k), h),
+                None => {
+                    return Err(format!(
+                        "{}: could not decrypt ID container header (got {:02x} {:02x})",
+                        path.display(),
+                        last_hdr[0],
+                        last_hdr[1]
+                    ));
+                }
+            }
         };
 
         let width = u32::from_le_bytes([head10[2], head10[3], head10[4], head10[5]]) as usize;
@@ -358,8 +497,8 @@ impl IdfArchive {
                 .map_err(|e| format!("read directory {}: {e}", path.display()))?;
 
             for entry in table.chunks_exact_mut(stride) {
-                if encrypted {
-                    bf_decrypt_in_place(entry);
+                if let Some(k) = bf_key {
+                    bf_decrypt_in_place(entry, k);
                 }
                 let key_len = (entry[0] as usize).min(width.saturating_sub(1));
                 let key: String = entry[1..1 + key_len].iter().map(|&b| b as char).collect();
@@ -385,7 +524,7 @@ impl IdfArchive {
         Ok(Self {
             path: path.to_path_buf(),
             outer,
-            encrypted,
+            bf_key,
             logical_size,
             keys,
             index,
@@ -449,7 +588,7 @@ impl IdfArchive {
         read_logical_exact(fh, self.outer, loc.offset, &mut buf)?;
 
         // Hash-checked one-bit in-memory repair for known damaged sector in WDGRAPH.IDF key 32810.
-        if self.encrypted
+        if self.bf_key == Some(BF_KEY_CDA344)
             && key == "32810"
             && loc.offset == WDGRAPH_32810_OFFSET
             && loc.length == WDGRAPH_32810_LENGTH
@@ -460,8 +599,8 @@ impl IdfArchive {
             }
         }
 
-        if self.encrypted {
-            bf_decrypt_in_place(&mut buf);
+        if let Some(k) = self.bf_key {
+            bf_decrypt_in_place(&mut buf, k);
         }
 
         let tag = &buf[0..2];

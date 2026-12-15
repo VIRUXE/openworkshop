@@ -1,8 +1,8 @@
 //! Direct `.IDF` archive registry over an AutoData installation directory (`COMMON/`, `ENG/`, `GRAPHICS/`).
 //! Opens only lightweight directory tables at startup and decrypts/decompresses individual records on demand.
 
-use crate::config::find_ci_file;
-use crate::data::idf_reader::{ChunkLoc, IdfArchive};
+use crate::config::{detect_language_subdir, find_ci_file, read_verinfo};
+use crate::data::idf_reader::{build_key_ring, ChunkLoc, IdfArchive};
 use crate::data::models::*;
 use crate::data::parsers;
 use std::collections::{HashMap, HashSet};
@@ -69,17 +69,32 @@ pub struct IdfStore {
 }
 
 impl IdfStore {
-    pub fn open(root: &Path) -> Result<Self, String> {
+    pub fn open_with_key(root: &Path, custom_key: Option<&str>) -> Result<Self, String> {
+        let key_ring = build_key_ring(custom_key);
+        let lang_sub = detect_language_subdir(root);
         let open_opt = |sub: &str, name: &str| -> Option<IdfArchive> {
             let p = find_ci_file(root, sub, name)?;
-            IdfArchive::open(&p).ok()
+            IdfArchive::open_with_keys(&p, &key_ring).ok()
         };
 
         let midlinks_path = find_ci_file(root, "COMMON", "MIDLINKS.IDF")
             .ok_or_else(|| format!("COMMON/MIDLINKS.IDF not found under {}", root.display()))?;
-        let midlinks = IdfArchive::open(&midlinks_path)?;
+        let midlinks = IdfArchive::open_with_keys(&midlinks_path, &key_ring).map_err(|err| {
+            if let Some((prod, ver)) = read_verinfo(root) {
+                format!(
+                    "Could not decrypt AutoData archive (detected {prod} / VersionNo {ver}). \
+                     Each AutoData release uses a different .IDF Blowfish key; built-in keys currently support AutoData 3.45 (CDA3.44 / 9.200). \
+                     Enter the passphrase or 40-char SHA-1 hex key for {prod} in F3 Set-up -> Archive Key, or pick an AutoData 3.45 directory. ({err})"
+                )
+            } else {
+                format!(
+                    "Could not decrypt .IDF containers under {}. Check that this folder is a supported AutoData 3.45 (CDA3.44) archive or supply its Archive Key in F3 Set-up. ({err})",
+                    root.display()
+                )
+            }
+        })?;
 
-        // Index all 24 graphics containers (directory tables only: fast!)
+        // Index all graphics containers (directory tables only: fast!)
         let mut img_archives = Vec::with_capacity(IMG_SCAN_ORDER.len());
         let mut img_index: HashMap<String, (usize, String, ChunkLoc)> =
             HashMap::with_capacity(70_000);
@@ -103,13 +118,13 @@ impl IdfStore {
         let rt = open_opt("COMMON", "RT.IDF");
         let rtincjob = open_opt("COMMON", "RTINCJOB.IDF");
 
-        let tdnotes = open_opt("ENG", "TDNOTES.IDF");
-        let tb = open_opt("ENG", "TB.IDF");
-        let tsb = open_opt("ENG", "TSB.IDF");
-        let dtc = open_opt("ENG", "DTC.IDF");
-        let eobd2 = open_opt("ENG", "EOBD2.IDF");
+        let tdnotes = open_opt(&lang_sub, "TDNOTES.IDF");
+        let tb = open_opt(&lang_sub, "TB.IDF");
+        let tsb = open_opt(&lang_sub, "TSB.IDF");
+        let dtc = open_opt(&lang_sub, "DTC.IDF");
+        let eobd2 = open_opt(&lang_sub, "EOBD2.IDF");
 
-        let sgnotes = open_opt("ENG", "SGNOTES.IDF")
+        let sgnotes = open_opt(&lang_sub, "SGNOTES.IDF")
             .map(|a| parsers::parse_sgnotes(&a))
             .unwrap_or_default();
         let gd_menus = open_opt("COMMON", "GENERAL.IDF")
@@ -142,7 +157,7 @@ impl IdfStore {
         ];
         let mut doc_archives = HashMap::new();
         for fam in eng_doc_families {
-            if let Some(arch) = open_opt("ENG", &format!("{fam}.IDF")) {
+            if let Some(arch) = open_opt(&lang_sub, &format!("{fam}.IDF")) {
                 doc_archives.insert(fam.to_string(), arch);
             }
         }
