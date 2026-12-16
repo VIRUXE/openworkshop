@@ -482,6 +482,21 @@ pub fn show_setup_modal(
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .collapsible(false)
         .show(ctx, |ui| {
+            use crate::pt_pt::Language;
+            ui.horizontal(|ui| {
+                ui.label(tr!("Language"));
+                let previous = cfg.language;
+                ui.selectable_value(&mut cfg.language, None, tr!("System default"));
+                ui.selectable_value(&mut cfg.language, Some(Language::English), "English");
+                ui.selectable_value(&mut cfg.language, Some(Language::Portuguese), "Português (Portugal)");
+                if previous != cfg.language {
+                    cfg.save();
+                }
+            });
+            if cfg.language.unwrap_or_else(crate::pt_pt::system_language) != crate::pt_pt::current() {
+                ui.label(tr!("Restart OpenWorkshop to apply the language change."));
+            }
+            ui.separator();
             ui.heading(tr!("AutoData Directory"));
             ui.label(
                 RichText::new(

@@ -25,6 +25,8 @@ pub struct AppConfig {
     pub archive_key: Option<String>,
     #[serde(default)]
     pub theme: AppTheme,
+    #[serde(default)]
+    pub language: Option<crate::pt_pt::Language>,
     #[serde(default = "default_ui_scale")]
     pub ui_scale: f32,
     #[serde(default)]
@@ -56,6 +58,7 @@ impl Default for AppConfig {
             autodata_dir: None,
             archive_key: None,
             theme: AppTheme::ClassicWorkshop,
+            language: None,
             ui_scale: 1.0,
             borderless_fullscreen: false,
             hourly_rate: 65.0,
@@ -250,4 +253,15 @@ pub fn read_verinfo(root: &Path) -> Option<(String, String)> {
     } else {
         Some((product, version))
     }
+}
+
+#[test]
+fn language_defaults_to_system_and_persists_override() {
+    use crate::pt_pt::Language;
+    assert_eq!(AppConfig::default().language, None);
+    let mut cfg: AppConfig = serde_json::from_str("{}").unwrap();
+    assert_eq!(cfg.language, None);
+    cfg.language = Some(Language::Portuguese);
+    let saved = serde_json::to_string(&cfg).unwrap();
+    assert_eq!(serde_json::from_str::<AppConfig>(&saved).unwrap().language, Some(Language::Portuguese));
 }

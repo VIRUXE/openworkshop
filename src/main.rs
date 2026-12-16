@@ -67,7 +67,7 @@ fn parse_theme(s: &str) -> Option<config::AppTheme> {
 fn main() -> eframe::Result<()> {
     let cli = parse_cli();
     let startup_cfg = config::AppConfig::load();
-    pt_pt::LANGUAGE.set(pt_pt::system_language()).expect("language already initialized");
+    pt_pt::LANGUAGE.set(startup_cfg.language.unwrap_or_else(pt_pt::system_language)).expect("language already initialized");
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(tr!("OpenWorkshop - Offline Technical Reference"))
