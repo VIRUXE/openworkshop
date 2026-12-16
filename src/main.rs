@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[macro_use]
+mod pt_pt;
 mod config;
 mod data;
 mod icons;
@@ -65,9 +67,10 @@ fn parse_theme(s: &str) -> Option<config::AppTheme> {
 fn main() -> eframe::Result<()> {
     let cli = parse_cli();
     let startup_cfg = config::AppConfig::load();
+    pt_pt::LANGUAGE.set(pt_pt::system_language()).expect("language already initialized");
 
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("OpenWorkshop - Offline Technical Reference")
+        .with_title(tr!("OpenWorkshop - Offline Technical Reference"))
         .with_inner_size([1360.0, 840.0])
         .with_min_inner_size([860.0, 580.0])
         .with_maximized(!cli.windowed);
