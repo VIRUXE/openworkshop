@@ -1050,6 +1050,18 @@ mod tests {
         );
         let cat = Catalog::load(&dir, |_| {}).expect("Catalog::load straight from raw .IDF should succeed");
 
+        // 3.41 PT-PT (CDA3.38) ships an older, smaller dataset with different
+        // MID keys: verify the load invariants only, not the 3.45 spot checks.
+        let verinfo = std::fs::read_to_string(dir.join("COMMON").join("VERINFO.DAT"))
+            .unwrap_or_default();
+        if verinfo.contains("CDA3.38") {
+            assert!(cat.stats.manufacturers > 0, "3.41 manufacturers: {}", cat.stats.manufacturers);
+            assert!(cat.stats.models > 0, "3.41 models: {}", cat.stats.models);
+            assert!(cat.stats.midlinks_indexed > 0, "3.41 midlinks: {}", cat.stats.midlinks_indexed);
+            assert!(cat.stats.graphics_indexed > 0, "3.41 graphics: {}", cat.stats.graphics_indexed);
+            return;
+        }
+
         assert_eq!(cat.stats.manufacturers, 125);
         assert!(cat.stats.models >= 2496, "models: {}", cat.stats.models);
         assert_eq!(cat.stats.engines, 21570);

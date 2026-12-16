@@ -149,7 +149,7 @@ OpenWorkshop is written in portable Rust with zero Windows-only UI or file-syste
 - **Global Reference Banks (`Ctrl+F10` / `Ctrl+F11`) & Help (`F1`)**: DIN 72552 Wiring Help (`WDCDHLP`), searchable Abbreviations, Wire Colour Key (`WDCOLKEY`), Warning Symbols (`WLS`), AC Pressure Diagnosis (`DIAPRESS`), Alignment Notes (`WANOTES`), and EV/Hybrid/Gas Safety Warnings.
 
 ### Alpha Caveats / Still In Progress
-- **AutoData Version Keys**: Each AutoData release encrypts its `.IDF` files with a release-specific 20-byte SHA-1 Blowfish key. Built-in keys currently cover **AutoData 3.45 (`CDA3.44` / `VersionNo 9.200`)**; other releases (such as `CDA3.38` / 3.40 / 3.41) require entering their archive passphrase or 40-char SHA-1 hex key under `F3 Set-up -> Archive Key` (or setting `AUTODATA_KEY`).
+- **AutoData Version Keys**: Each AutoData release encrypts its `.IDF` files with a release-specific 20-byte SHA-1 Blowfish key. Built-in keys currently cover **AutoData 3.45 (`CDA3.44` / `VersionNo 9.200`)** and **AutoData 3.41 PT-PT (`CDA3.38` / `VersionNo 8.500`)**; other releases (such as 3.40 or other regional variants) require entering their archive passphrase or 40-char SHA-1 hex key under `F3 Set-up -> Archive Key` (or setting `AUTODATA_KEY`).
 - Some secondary `.IDF` auxiliary files (e.g. `AUXBLT`, `CTH`, `DEGAT`, `VINEXP`, `TECDOC`/`FAS` cross-references, `RTRELJOB` related jobs) are not yet wired into dedicated UI views.
 - Regional service schedule selectors (e.g. `SGGB`, `SGGER`, `SGAUS`) currently merge into the vehicle's schedule list rather than exposing a country/market selector.
 - Complex multi-column HTML/XML tables and certain embedded schematic footnote symbols may still have occasional formatting quirks.

@@ -29,7 +29,18 @@ const BF_KEY_CDA344: [u8; 20] = [
     0x68, 0xeb, 0x14, 0x4b,
 ];
 
-const BUILTIN_BF_KEYS: &[(&str, [u8; 20])] = &[("AutoData 3.45 (CDA3.44)", BF_KEY_CDA344)];
+/// Captured 2026-12-16 from a running AutoData 3.41 PT-PT (CDA3.38 / 8.500)
+/// process: the 20-byte Blowfish key the app hands its decryptor (global at
+/// 0x89c5c4). Verified against 79/79 ID containers in that release.
+const BF_KEY_CDA338: [u8; 20] = [
+    0xc5, 0x7e, 0x8b, 0x1d, 0xdd, 0xd3, 0x1c, 0x34, 0x2e, 0x5e, 0xad, 0x27, 0xd5, 0x2e, 0xc4, 0xdc,
+    0x37, 0xf5, 0x8f, 0x51,
+];
+
+const BUILTIN_BF_KEYS: &[(&str, [u8; 20])] = &[
+    ("AutoData 3.45 (CDA3.44)", BF_KEY_CDA344),
+    ("AutoData 3.41 PT-PT (CDA3.38)", BF_KEY_CDA338),
+];
 
 const EXPECTED_BF_IV_CDA344: [u8; 8] = [0xe4, 0x13, 0x4c, 0x45, 0x49, 0x8c, 0x3e, 0x15];
 const SAFENET_SIG: &[u8; 12] = b"*safenet\x01\x00\x00\x14";
