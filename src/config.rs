@@ -206,9 +206,20 @@ fn find_ci_child(parent: &Path, target: &str) -> Option<PathBuf> {
     None
 }
 
-/// Detect the language `.IDF` subfolder (`ENG/` by default, or any localized subfolder
-/// containing `SCRIPT.IDF` / `TDNOTES.IDF` such as `POR/`, `DEU/`, `FRA/`, `ESP/`).
+/// Prefer the configured language, then English, then another language
+/// containing `SCRIPT.IDF` or `TDNOTES.IDF`.
 pub fn detect_language_subdir(root: &Path) -> String {
+    detect_language_for(root, crate::pt_pt::current())
+}
+
+fn detect_language_for(root: &Path, language: crate::pt_pt::Language) -> String {
+    if language == crate::pt_pt::Language::Portuguese {
+        for lang in ["PT-PT", "PTG", "POR", "PT", "PRT"] {
+            if find_ci_file(root, lang, "SCRIPT.IDF").is_some() {
+                return lang.to_owned();
+            }
+        }
+    }
     if find_ci_file(root, "ENG", "SCRIPT.IDF").is_some()
         || find_ci_file(root, "ENG", "TDNOTES.IDF").is_some()
     {
@@ -253,6 +264,21 @@ pub fn read_verinfo(root: &Path) -> Option<(String, String)> {
     } else {
         Some((product, version))
     }
+}
+
+#[test]
+fn prefers_portuguese_when_available() {
+    let root = std::env::temp_dir().join(format!("ow-lang-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    for lang in ["ENG", "POR", "PT-PT"] {
+        let dir = root.join(lang);
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("script.idf"), []).unwrap();
+        use crate::pt_pt::Language;
+        assert_eq!(detect_language_for(&root, Language::Portuguese), lang);
+        assert_eq!(detect_language_for(&root, Language::English), "ENG");
+    }
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
