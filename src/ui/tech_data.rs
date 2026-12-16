@@ -44,22 +44,22 @@ pub fn show_tech_data(
             ui.selectable_value(
                 &mut state.active_tab,
                 TechSubTab::Sheet,
-                RichText::new(format!("Technical Data ({})", sheets.len())).strong(),
+                RichText::new(tr_format!("Technical Data ({})", sheets.len())).strong(),
             );
             ui.selectable_value(
                 &mut state.active_tab,
                 TechSubTab::TorqueSpecs,
-                RichText::new(format!("Torque Specs ({})", torque_records.len())).strong(),
+                RichText::new(tr_format!("Torque Specs ({})", torque_records.len())).strong(),
             );
             ui.selectable_value(
                 &mut state.active_tab,
                 TechSubTab::FluidSpecs,
-                RichText::new(format!("Fluid Specs ({})", fluid_records.len())).strong(),
+                RichText::new(tr_format!("Fluid Specs ({})", fluid_records.len())).strong(),
             );
             ui.separator();
         } else {
             ui.label(
-                RichText::new(format!("Wheel Alignment Data ({} sheet(s))", sheets.len()))
+                RichText::new(tr_format!("Wheel Alignment Data ({} sheet(s))", sheets.len()))
                     .strong()
                     .color(pal.accent_blue),
             );
@@ -69,7 +69,7 @@ pub fn show_tech_data(
         if sheets.len() > 1 && (is_wa || state.active_tab == TechSubTab::Sheet) {
             for (idx, s) in sheets.iter().enumerate() {
                 if ui
-                    .selectable_label(state.active_sheet_idx == idx, format!("Sheet #{}", s.key))
+                    .selectable_label(state.active_sheet_idx == idx, tr_format!("Sheet #{}", s.key))
                     .clicked()
                 {
                     state.active_sheet_idx = idx;
@@ -78,13 +78,13 @@ pub fn show_tech_data(
             ui.separator();
         }
 
-        ui.label("Filter:");
+        ui.label(tr!("Filter:"));
         ui.add(
             egui::TextEdit::singleline(&mut state.filter)
                 .desired_width(210.0)
-                .hint_text("Search label, value or note..."),
+                .hint_text(tr!("Search label, value or note...")),
         );
-        if !state.filter.is_empty() && ui.button("Clear").clicked() {
+        if !state.filter.is_empty() && ui.button(tr!("Clear")).clicked() {
             state.filter.clear();
         }
     });
@@ -93,7 +93,7 @@ pub fn show_tech_data(
     if is_wa || state.active_tab == TechSubTab::Sheet {
         let Some(sheet) = sheets.get(state.active_sheet_idx).or_else(|| sheets.first()) else {
             ui.label(
-                RichText::new("No technical sheet records linked to this vehicle.")
+                RichText::new(tr!("No technical sheet records linked to this vehicle."))
                     .color(pal.text_muted),
             );
             return;
@@ -122,7 +122,7 @@ fn show_sheet_accordion(
         HashMap::new();
     for (&iid, val) in &sheet.items {
         let info = labels.get(&iid);
-        let grp = info.map(|i| i.group.as_str()).unwrap_or("Other");
+        let grp = info.map(|i| i.group.as_str()).unwrap_or(tr!("Other"));
 
         if !q.is_empty() {
             let lbl_match = info.is_some_and(|i| {
@@ -173,12 +173,12 @@ fn show_sheet_accordion(
         .id_salt(("td_sheet_scroll", &sheet.key))
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            // Top "Complete data list" bar
+            // Top tr!("Complete data list") bar
             let total_rows: usize = by_group.values().map(Vec::len).sum();
             if workshop_accordion_bar(
                 ui,
                 pal,
-                "Complete data list",
+                tr!("Complete data list"),
                 Some(total_rows),
                 state.expand_all,
                 true,
@@ -188,7 +188,7 @@ fn show_sheet_accordion(
             ui.add_space(3.0);
 
             if ordered_groups.is_empty() {
-                ui.label(RichText::new("No matching technical items.").color(pal.text_muted));
+                ui.label(RichText::new(tr!("No matching technical items.")).color(pal.text_muted));
                 return;
             }
 
@@ -240,13 +240,13 @@ fn show_sheet_accordion(
                                                     ui.set_max_width(col_label_w);
                                                     let lbl = info
                                                         .map(|i| i.label.as_str())
-                                                        .unwrap_or("Unmapped item");
+                                                        .unwrap_or(tr!("Unmapped item"));
                                                     let resp = ui.label(
                                                         RichText::new(lbl)
                                                             .size(13.0)
                                                             .color(pal.text_primary),
                                                     );
-                                                    resp.on_hover_text(format!("ITEM #{iid}"));
+                                                    resp.on_hover_text(tr_format!("ITEM #{iid}", iid = iid));
                                                 },
                                             );
 
@@ -287,13 +287,13 @@ fn show_sheet_accordion(
                                             );
 
                                             if let Some(nlist) = notes {
-                                                let tip = format!(
+                                                let tip = tr_format!(
                                                     "{} note(s): {} - click to toggle",
                                                     nlist.len(),
                                                     nlist
                                                         .first()
                                                         .map(|n| n.name.as_str())
-                                                        .unwrap_or("Technical note")
+                                                        .unwrap_or(tr!("Technical note"))
                                                 );
                                                 if warning_triangle_button(ui, &tip) {
                                                     if state.open_notes.contains(&note_key) {
@@ -317,7 +317,7 @@ fn show_sheet_accordion(
                                                         .inner_margin(egui::Margin::symmetric(8, 5))
                                                         .show(ui, |ui| {
                                                             ui.label(
-                                                                RichText::new(format!(
+                                                                RichText::new(tr_format!(
                                                                     "Note {}#{} - {}",
                                                                     note.chunk_key,
                                                                     note.note_id,
@@ -354,7 +354,7 @@ fn show_sheet_accordion(
 fn show_torque_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str) {
     if records.is_empty() {
         ui.label(
-            RichText::new("No structured torque specification candidates linked (check Technical Data sheet for raw torque values).")
+            RichText::new(tr!("No structured torque specification candidates linked (check Technical Data sheet for raw torque values)."))
                 .color(pal.text_muted),
         );
         return;
@@ -365,7 +365,7 @@ fn show_torque_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str
         let loc = rec
             .get("location")
             .and_then(Value::as_str)
-            .unwrap_or("General tightening torques")
+            .unwrap_or(tr!("General tightening torques"))
             .to_string();
         let fast = rec.get("fastener").and_then(Value::as_str).unwrap_or("");
         if !q.is_empty()
@@ -397,7 +397,7 @@ fn show_torque_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str
                         } else {
                             pal.zebra_cream
                         };
-                        let fastener = rec.get("fastener").and_then(Value::as_str).unwrap_or("Fastener");
+                        let fastener = rec.get("fastener").and_then(Value::as_str).unwrap_or(tr!("Fastener"));
                         let method = rec.get("method").and_then(Value::as_str).unwrap_or("torque");
                         let reuse = rec.get("reuse").and_then(Value::as_str).unwrap_or("");
                         let thread = rec.get("threadCondition").and_then(Value::as_str).unwrap_or("");
@@ -415,7 +415,7 @@ fn show_torque_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str
                                     ui.label(RichText::new(fastener).strong().size(13.0));
                                     badge_pill(ui, method, pal.accordion_open_bg, pal.accent_blue);
                                     if reuse.eq_ignore_ascii_case("replace") {
-                                        badge_pill(ui, "REPLACE BOLTS", pal.badge_red, Color32::WHITE);
+                                        badge_pill(ui, tr!("REPLACE BOLTS"), pal.badge_red, Color32::WHITE);
                                     }
                                     ui.label(RichText::new(&stages).strong().size(13.0));
                                     if !thread.is_empty() {
@@ -465,7 +465,7 @@ fn format_torque_stages(stages: Option<&Value>) -> String {
 fn show_fluid_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str) {
     if records.is_empty() {
         ui.label(
-            RichText::new("No structured fluid specification candidates linked (check Technical Data sheet for full lubricants & capacities).")
+            RichText::new(tr!("No structured fluid specification candidates linked (check Technical Data sheet for full lubricants & capacities)."))
                 .color(pal.text_muted),
         );
         return;
@@ -476,7 +476,7 @@ fn show_fluid_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str)
         let sys = rec
             .get("system")
             .and_then(Value::as_str)
-            .unwrap_or("Fluid")
+            .unwrap_or(tr!("Fluid"))
             .to_string();
         if !q.is_empty() && !rec.to_string().to_lowercase().contains(&q) {
             continue;
@@ -542,7 +542,7 @@ fn show_fluid_specs(ui: &mut Ui, pal: &Palette, records: &[Value], filter: &str)
                                 let cond = cap
                                     .get("condition")
                                     .and_then(Value::as_str)
-                                    .unwrap_or("Capacity");
+                                    .unwrap_or(tr!("Capacity"));
                                 let amt = cap
                                     .get("amount")
                                     .and_then(|a| {

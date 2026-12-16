@@ -29,12 +29,12 @@ pub fn show_tyres_module(
         ui.selectable_value(
             &mut state.active_tab,
             TyreSubTab::Pressures,
-            RichText::new(format!("Tyre Pressures ({})", tp_records.len())).strong(),
+            RichText::new(tr_format!("Tyre Pressures ({})", tp_records.len())).strong(),
         );
         ui.selectable_value(
             &mut state.active_tab,
             TyreSubTab::Tpms,
-            RichText::new(format!("TPMS Procedures ({})", tpms_docs.len())).strong(),
+            RichText::new(tr_format!("TPMS Procedures ({})", tpms_docs.len())).strong(),
         );
     });
     ui.add_space(4.0);
@@ -43,7 +43,7 @@ pub fn show_tyres_module(
         TyreSubTab::Pressures => {
             if tp_records.is_empty() {
                 ui.label(
-                    RichText::new("No tyre pressure tables linked to this vehicle.")
+                    RichText::new(tr!("No tyre pressure tables linked to this vehicle."))
                         .color(pal.text_muted),
                 );
                 return;
@@ -90,13 +90,13 @@ pub fn show_tyres_module(
                                     .inner_margin(egui::Margin::symmetric(6, 4))
                                     .show(ui, |ui| {
                                         ui.horizontal(|ui| {
-                                            cell_hdr(ui, "Tyre size", c_tyre, pal);
-                                            cell_hdr(ui, "Rim", c_rim, pal);
-                                            cell_hdr(ui, "Variant", c_sub, pal);
-                                            cell_hdr(ui, "Front (bar / psi)", c_p, pal);
-                                            cell_hdr(ui, "Rear (bar / psi)", c_p, pal);
-                                            cell_hdr(ui, "Laden Front", c_p, pal);
-                                            cell_hdr(ui, "Laden Rear", c_p, pal);
+                                            cell_hdr(ui, tr!("Tyre size"), c_tyre, pal);
+                                            cell_hdr(ui, tr!("Rim"), c_rim, pal);
+                                            cell_hdr(ui, tr!("Variant"), c_sub, pal);
+                                            cell_hdr(ui, tr!("Front (bar / psi)"), c_p, pal);
+                                            cell_hdr(ui, tr!("Rear (bar / psi)"), c_p, pal);
+                                            cell_hdr(ui, tr!("Laden Front"), c_p, pal);
+                                            cell_hdr(ui, tr!("Laden Rear"), c_p, pal);
                                         });
                                     });
 
@@ -116,7 +116,7 @@ pub fn show_tyres_module(
                                                 ui.horizontal(|ui| {
                                                     cell_val(ui, &opt.tyre_size, c_tyre, true, pal);
                                                     cell_val(ui, &opt.rim_size, c_rim, false, pal);
-                                                    cell_val(ui, "Standard", c_sub, false, pal);
+                                                    cell_val(ui, tr!("Standard"), c_sub, false, pal);
                                                     cell_val(ui, "-", c_p, false, pal);
                                                     cell_val(ui, "-", c_p, false, pal);
                                                     cell_val(ui, "-", c_p, false, pal);
@@ -151,7 +151,7 @@ pub fn show_tyres_module(
                                                             pal,
                                                         );
                                                         let sub_name = if sm.name.is_empty() {
-                                                            "Standard"
+                                                            tr!("Standard")
                                                         } else {
                                                             &sm.name
                                                         };
@@ -200,7 +200,7 @@ pub fn show_tyres_module(
                 pal,
                 tpms_docs,
                 &[],
-                "Tyre Pressure Monitoring System (TPMS)",
+                tr!("Tyre Pressure Monitoring System (TPMS)"),
                 &mut state.tpms_reader,
                 actions,
             );

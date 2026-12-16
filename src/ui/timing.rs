@@ -21,7 +21,7 @@ pub fn show_timing_module(
 ) {
     if procedures.is_empty() && tb_docs.is_empty() {
         ui.label(
-            RichText::new("No timing belt / chain / gear procedures linked to this vehicle.")
+            RichText::new(tr!("No timing belt / chain / gear procedures linked to this vehicle."))
                 .color(pal.text_muted),
         );
         return;
@@ -36,7 +36,7 @@ pub fn show_timing_module(
                 let title = proc
                     .get("title")
                     .and_then(Value::as_str)
-                    .unwrap_or("Timing Procedure");
+                    .unwrap_or(tr!("Timing Procedure"));
                 let drive = proc
                     .get("type")
                     .and_then(Value::as_str)
@@ -90,7 +90,7 @@ pub fn show_timing_module(
                                     .inner_margin(egui::Margin::same(8))
                                     .show(ui, |ui| {
                                         ui.label(
-                                            RichText::new("⚠ Warnings & Precautions")
+                                            RichText::new(tr!("⚠ Warnings & Precautions"))
                                                 .strong()
                                                 .color(pal.warn_fg),
                                         );
@@ -110,7 +110,7 @@ pub fn show_timing_module(
                         if let Some(tools) = proc.get("specialTools").and_then(Value::as_array) {
                             if !tools.is_empty() {
                                 ui.label(
-                                    RichText::new("Special Tools")
+                                    RichText::new(tr!("Special Tools"))
                                         .strong()
                                         .size(13.5)
                                         .color(pal.accent_blue),
@@ -132,7 +132,7 @@ pub fn show_timing_module(
                         if let Some(prereqs) = proc.get("prerequisites").and_then(Value::as_array) {
                             if !prereqs.is_empty() {
                                 ui.label(
-                                    RichText::new("Prerequisites")
+                                    RichText::new(tr!("Prerequisites"))
                                         .strong()
                                         .size(13.5)
                                         .color(pal.accent_blue),
@@ -147,7 +147,7 @@ pub fn show_timing_module(
                         // Step-by-step valve timing procedure
                         if let Some(steps) = proc.get("steps").and_then(Value::as_array) {
                             ui.label(
-                                RichText::new(format!("Procedure Steps ({})", steps.len()))
+                                RichText::new(tr_format!("Procedure Steps ({})", steps.len()))
                                     .strong()
                                     .size(14.0)
                                     .color(pal.accent_blue),
@@ -186,7 +186,7 @@ pub fn show_timing_module(
                                             if is_mark {
                                                 badge_pill(
                                                     ui,
-                                                    "TIMING MARK",
+                                                    tr!("TIMING MARK"),
                                                     pal.badge_red,
                                                     Color32::WHITE,
                                                 );
@@ -217,9 +217,9 @@ pub fn show_timing_module(
                                 let mut open = state.expanded_raw_tb.contains(tb_key);
                                 if ui
                                     .button(if open {
-                                        format!("▼ Hide full TB source document ({tb_key})")
+                                        tr_format!("▼ Hide full TB source document ({tb_key})", tb_key = tb_key)
                                     } else {
-                                        format!("▶ Show full TB source document ({tb_key})")
+                                        tr_format!("▶ Show full TB source document ({tb_key})", tb_key = tb_key)
                                     })
                                     .clicked()
                                 {
@@ -270,7 +270,7 @@ fn render_timing_interval_box(ui: &mut Ui, pal: &Palette, iv: &Value) {
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new("Replacement Interval:")
+                    RichText::new(tr!("Replacement Interval:"))
                         .strong()
                         .color(pal.accent_blue),
                 );
@@ -287,7 +287,7 @@ fn render_timing_interval_box(ui: &mut Ui, pal: &Palette, iv: &Value) {
                             parts.push(format!("{mi} mi"));
                         }
                         if let Some(m) = ent.get("months").and_then(Value::as_i64) {
-                            parts.push(format!("{m} months"));
+                            parts.push(tr_format!("{m} months", m = m));
                         }
                         if let Some(sev) = ent.get("duty").and_then(Value::as_str) {
                             parts.push(format!("({sev})"));

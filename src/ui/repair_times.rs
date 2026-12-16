@@ -21,7 +21,7 @@ pub fn show_repair_times(
 ) {
     if records.is_empty() {
         ui.label(
-            RichText::new("No repair times records linked to this vehicle.").color(pal.text_muted),
+            RichText::new(tr!("No repair times records linked to this vehicle.")).color(pal.text_muted),
         );
         return;
     }
@@ -30,9 +30,9 @@ pub fn show_repair_times(
     ui.horizontal_wrapped(|ui| {
         for (i, rec) in records.iter().enumerate() {
             let kind_lbl = if rec.root == "IncJobs" {
-                "Included Jobs"
+                tr!("Included Jobs")
             } else {
-                "Repair Times"
+                tr!("Repair Times")
             };
             if ui
                 .selectable_label(state.active_idx == i, format!("{kind_lbl} #{}", rec.key))
@@ -42,13 +42,13 @@ pub fn show_repair_times(
             }
         }
         ui.separator();
-        ui.label("Search job:");
+        ui.label(tr!("Search job:"));
         ui.add(
             egui::TextEdit::singleline(&mut state.filter)
                 .desired_width(220.0)
-                .hint_text("e.g. clutch, timing belt, alternator..."),
+                .hint_text(tr!("e.g. clutch, timing belt, alternator...")),
         );
-        if !state.filter.is_empty() && ui.button("Clear").clicked() {
+        if !state.filter.is_empty() && ui.button(tr!("Clear")).clicked() {
             state.filter.clear();
         }
     });
@@ -77,33 +77,33 @@ pub fn show_repair_times(
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new(format!("Workshop Estimate: {selected_count} job(s)"))
+                    RichText::new(tr_format!("Workshop Estimate: {selected_count} job(s)", selected_count = selected_count))
                         .strong()
                         .color(pal.accent_blue),
                 );
                 ui.separator();
                 ui.label(
-                    RichText::new(format!("Total Labour: {total_hours:.2} hrs"))
+                    RichText::new(tr_format!("Total Labour: {total_hours} hrs", total_hours = crate::pt_pt::decimal(total_hours)))
                         .strong()
                         .size(14.0),
                 );
                 ui.separator();
-                ui.label("Rate:");
+                ui.label(tr!("Rate:"));
                 ui.add(
                     egui::DragValue::new(hourly_rate)
                         .range(0.0..=500.0)
                         .speed(1.0)
                         .prefix(currency)
-                        .suffix("/hr"),
+                        .suffix(tr!("/hr")),
                 );
                 ui.separator();
                 ui.label(
-                    RichText::new(format!("Est. Total: {currency}{:.2}", total_hours * *hourly_rate))
+                    RichText::new(tr_format!("Est. Total: {currency}{}", crate::pt_pt::decimal(total_hours * *hourly_rate), currency = currency))
                         .strong()
                         .size(14.5)
                         .color(pal.ok_green),
                 );
-                if selected_count > 0 && ui.button("Reset Estimate").clicked() {
+                if selected_count > 0 && ui.button(tr!("Reset Estimate")).clicked() {
                     state.selected_jobs.clear();
                 }
             });
@@ -116,7 +116,7 @@ pub fn show_repair_times(
         .unwrap_or(&records[0]);
     if !rec.model_hint.is_empty() {
         ui.label(
-            RichText::new(format!("Reference: {} (ADB #{})", rec.model_hint, rec.key))
+            RichText::new(tr_format!("Reference: {} (ADB #{})", rec.model_hint, rec.key))
                 .size(12.0)
                 .color(pal.text_muted),
         );
@@ -195,7 +195,7 @@ pub fn show_repair_times(
                                         egui::Layout::right_to_left(egui::Align::Center),
                                         |ui| {
                                             let hrs_txt = if let Some(h) = item.hours {
-                                                format!("{h:.2} h")
+                                                format!("{} h", crate::pt_pt::decimal(h))
                                             } else {
                                                 item.value.clone()
                                             };
@@ -217,7 +217,7 @@ pub fn show_repair_times(
                     }
                     if shown == 0 {
                         ui.label(
-                            RichText::new("No repair time operations match your filter.")
+                            RichText::new(tr!("No repair time operations match your filter."))
                                 .color(pal.text_muted),
                         );
                     }

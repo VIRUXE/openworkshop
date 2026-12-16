@@ -131,7 +131,7 @@ pub fn show_model_selection(
                 ui.set_min_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(format!(
+                        RichText::new(tr_format!(
                             "F8 Vehicle Type Filter: {} ({} engines)",
                             state.vehicle_class.label(),
                             cat.count_for_vehicle_class(state.vehicle_class)
@@ -141,11 +141,11 @@ pub fn show_model_selection(
                         .color(pal.accent_blue),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("Show All Vehicles").clicked() {
+                        if ui.small_button(tr!("Show All Vehicles")).clicked() {
                             state.vehicle_class = VehicleClass::All;
                             state.ensure_valid(cat);
                         }
-                        if ui.small_button("Change (F8)...").clicked() {
+                        if ui.small_button(tr!("Change (F8)...")).clicked() {
                             open_vtype_modal = true;
                         }
                     });
@@ -176,7 +176,7 @@ pub fn show_model_selection(
         ui.spacing_mut().item_spacing.x = gap;
 
         // 1. Year column
-        framed_column(ui, pal, "Year", w_year, top_cols_h, None, |ui| {
+        framed_column(ui, pal, tr!("Year"), w_year, top_cols_h, None, |ui| {
             ScrollArea::vertical()
                 .id_salt("ms_year_scroll")
                 .auto_shrink([false, false])
@@ -185,7 +185,7 @@ pub fn show_model_selection(
                     if list_row(
                         ui,
                         pal,
-                        "All Years",
+                        tr!("All Years"),
                         None,
                         all_sel,
                         pal.year_blue,
@@ -222,7 +222,7 @@ pub fn show_model_selection(
         framed_column(
             ui,
             pal,
-            "Manufacturer",
+            tr!("Manufacturer"),
             w_man,
             top_cols_h,
             Some(&mut man_filter),
@@ -258,7 +258,7 @@ pub fn show_model_selection(
         framed_column(
             ui,
             pal,
-            "Model range",
+            tr!("Model range"),
             w_mod,
             top_cols_h,
             Some(&mut model_filter),
@@ -301,7 +301,7 @@ pub fn show_model_selection(
         state.model_filter = model_filter;
 
         // 4. Engine column
-        framed_column(ui, pal, "Engine", w_eng, top_cols_h, None, |ui| {
+        framed_column(ui, pal, tr!("Engine"), w_eng, top_cols_h, None, |ui| {
             let engs = state
                 .selected_model_id
                 .as_deref()
@@ -370,10 +370,10 @@ pub fn show_model_selection(
                 // Table column headers
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
-                    col_header(ui, pal, "Engine code", c1);
+                    col_header(ui, pal, tr!("Engine code"), c1);
                     col_header(ui, pal, "kW (DIN hp) rpm", c2);
-                    col_header(ui, pal, "Tuned for", c3);
-                    col_header(ui, pal, "Year", c4);
+                    col_header(ui, pal, tr!("Tuned for"), c3);
+                    col_header(ui, pal, tr!("Year"), c4);
                 });
                 ui.add_space(3.0);
 
@@ -394,7 +394,7 @@ pub fn show_model_selection(
                                 .show(ui, |ui| {
                                     if variants.is_empty() {
                                         ui.label(
-                                            RichText::new("No matching engine variants for this filter.")
+                                            RichText::new(tr!("No matching engine variants for this filter."))
                                                 .color(pal.text_muted),
                                         );
                                     }
@@ -524,7 +524,7 @@ fn framed_column(
                             ui.add(
                                 egui::TextEdit::singleline(f)
                                     .desired_width((inner_w * 0.48).clamp(55.0, 145.0))
-                                    .hint_text("filter..."),
+                                    .hint_text(tr!("filter...")),
                             );
                         });
                     }

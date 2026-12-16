@@ -91,7 +91,7 @@ pub fn workshop_accordion_bar(
         p.text(
             egui::pos2(rect.right() - 10.0, rect.center().y),
             egui::Align2::RIGHT_CENTER,
-            format!("{cnt} items"),
+            tr_format!("{cnt} items", cnt = cnt),
             FontId::proportional(11.5),
             pal.text_muted,
         );
@@ -171,16 +171,16 @@ pub fn render_rich_text(
             if let Some(gref) = cap.get(1) {
                 let img_id = gref.as_str().trim().to_string();
                 let btn = egui::Button::new(
-                    RichText::new(format!("Diagram {img_id}"))
+                    RichText::new(tr_format!("Diagram {img_id}", img_id = img_id))
                         .size(11.5)
                         .strong()
                         .color(Color32::WHITE),
                 )
                 .fill(pal.accent_blue)
                 .corner_radius(CornerRadius::same(3));
-                if ui.add(btn).on_hover_text("Open zoomable diagram & callouts").clicked() {
+                if ui.add(btn).on_hover_text(tr!("Open zoomable diagram & callouts")).clicked() {
                     actions.push(UiAction::OpenImage {
-                        title: format!("Illustration {img_id}"),
+                        title: tr_format!("Illustration {img_id}", img_id = img_id),
                         img_id,
                         doc_hint: doc_hint.map(str::to_string),
                     });
@@ -198,7 +198,7 @@ pub fn render_rich_text(
                     .fill(pal.warn_bg)
                     .stroke(Stroke::new(1.0, pal.warn_border))
                     .corner_radius(CornerRadius::same(3));
-                    if ui.add(btn).on_hover_text("Inspect DTC code details").clicked() {
+                    if ui.add(btn).on_hover_text(tr!("Inspect DTC code details")).clicked() {
                         actions.push(UiAction::OpenDtc(code));
                     }
                 } else {

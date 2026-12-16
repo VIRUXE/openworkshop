@@ -111,42 +111,42 @@ impl CategoryKind {
 
     pub fn label_lines(self, timing_drive: Option<&str>) -> (&'static str, Option<&'static str>) {
         match self {
-            Self::KnownFixes => ("Known fixes and bulletins", None),
-            Self::TechnicalData => ("Technical data", None),
-            Self::RepairTimes => ("Repair times", None),
-            Self::WheelAlignment => ("Wheel alignment", None),
-            Self::TyrePressures => ("Tyre pressures", Some("Tyre pressure monitoring system")),
+            Self::KnownFixes => (tr!("Known fixes and bulletins"), None),
+            Self::TechnicalData => (tr!("Technical data"), None),
+            Self::RepairTimes => (tr!("Repair times"), None),
+            Self::WheelAlignment => (tr!("Wheel alignment"), None),
+            Self::TyrePressures => (tr!("Tyre pressures"), Some(tr!("Tyre pressure monitoring system"))),
             Self::Timing => match timing_drive {
-                Some("timing-chain") => ("Timing chains", None),
-                Some("timing-gears") => ("Timing gears", None),
-                _ => ("Timing belts", None),
+                Some("timing-chain") => (tr!("Timing chains"), None),
+                Some("timing-gears") => (tr!("Timing gears"), None),
+                _ => (tr!("Timing belts"), None),
             },
-            Self::ServiceSchedules => ("Service schedules", Some("Service indicator")),
-            Self::ServiceIllustrations => ("Service illustrations", None),
+            Self::ServiceSchedules => (tr!("Service schedules"), Some(tr!("Service indicator"))),
+            Self::ServiceIllustrations => (tr!("Service illustrations"), None),
             Self::EpbAndBattery => (
-                "Electric parking brake",
-                Some("Battery disconnection and reconnection"),
+                tr!("Electric parking brake"),
+                Some(tr!("Battery disconnection and reconnection")),
             ),
-            Self::KeyProgramming => ("Key programming", None),
-            Self::GuidedDiagnostics => ("Guided Diagnostics", None),
-            Self::DiagnosticTroubleCodes => ("Diagnostic trouble codes", None),
-            Self::EmComponentTesting => ("Engine management", Some("Component testing")),
-            Self::EmPinData => ("Engine management", Some("Pin data")),
-            Self::EmTroubleShooter => ("Engine management", Some("Trouble shooter")),
+            Self::KeyProgramming => (tr!("Key programming"), None),
+            Self::GuidedDiagnostics => (tr!("Guided Diagnostics"), None),
+            Self::DiagnosticTroubleCodes => (tr!("Diagnostic trouble codes"), None),
+            Self::EmComponentTesting => (tr!("Engine management"), Some(tr!("Component testing"))),
+            Self::EmPinData => (tr!("Engine management"), Some(tr!("Pin data"))),
+            Self::EmTroubleShooter => (tr!("Engine management"), Some(tr!("Trouble shooter"))),
             Self::Airbags => ("Airbags", None),
-            Self::AirConditioning => ("Air conditioning", None),
-            Self::Abs => ("Anti-lock brake systems", None),
-            Self::ComponentLocations => ("Component locations", None),
-            Self::WiringDiagrams => ("Wiring diagrams", None),
+            Self::AirConditioning => (tr!("Air conditioning"), None),
+            Self::Abs => (tr!("Anti-lock brake systems"), None),
+            Self::ComponentLocations => (tr!("Component locations"), None),
+            Self::WiringDiagrams => (tr!("Wiring diagrams"), None),
         }
     }
 
     pub fn short_title(self, timing_drive: Option<&str>) -> &'static str {
         let (a, b) = self.label_lines(timing_drive);
         match (self, b) {
-            (Self::EmComponentTesting, _) => "Engine management - Component testing",
-            (Self::EmPinData, _) => "Engine management - Pin data",
-            (Self::EmTroubleShooter, _) => "Engine management - Trouble shooter",
+            (Self::EmComponentTesting, _) => tr!("Engine management - Component testing"),
+            (Self::EmPinData, _) => tr!("Engine management - Pin data"),
+            (Self::EmTroubleShooter, _) => tr!("Engine management - Trouble shooter"),
             _ => a,
         }
     }
@@ -204,7 +204,7 @@ impl CategoryKind {
     }
 }
 
-/// Renders the "Choose data category" 2x10 steel-blue framed icon+button grid.
+/// Renders the tr!("Choose data category") 2x10 steel-blue framed icon+button grid.
 pub fn show_category_grid(
     ui: &mut Ui,
     pal: &Palette,
@@ -417,9 +417,9 @@ fn category_row_button(
             activated = true;
         }
         let tip = if enabled {
-            format!("Open {} ({count} linked items)", cat.short_title(timing_drive))
+            tr_format!("Open {} ({count} linked items)", cat.short_title(timing_drive), count = count)
         } else {
-            format!("No {} data for this vehicle", cat.short_title(timing_drive))
+            tr_format!("No {} data for this vehicle", cat.short_title(timing_drive))
         };
         btn_resp.on_hover_text(RichText::new(tip));
     });

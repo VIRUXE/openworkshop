@@ -406,7 +406,7 @@ impl OpenWorkshopApp {
             autodata_dir: autodata_dir.clone(),
             catalog: None,
             loader_rx: None,
-            load_status: "Starting OpenWorkshop...".to_string(),
+            load_status: tr!("Starting OpenWorkshop...").to_string(),
             load_error: None,
             icons,
             img_cache: ImageCache::default(),
@@ -458,7 +458,7 @@ impl OpenWorkshopApp {
         self.loading_persist = persist_on_success;
         self.setup_close_on_ready = close_setup_on_ready;
         self.load_error = None;
-        self.load_status = format!("Reading .IDF archives from {}...", dir.display());
+        self.load_status = tr_format!("Reading .IDF archives from {}...", dir.display());
 
         let (tx, rx) = mpsc::channel();
         self.loader_rx = Some(rx);
@@ -538,7 +538,7 @@ impl OpenWorkshopApp {
                     Err(mpsc::TryRecvError::Empty) => break,
                     Err(mpsc::TryRecvError::Disconnected) => {
                         self.load_error =
-                            Some("Archive loader thread stopped unexpectedly.".to_string());
+                            Some(tr!("Archive loader thread stopped unexpectedly.").to_string());
                         self.setup_close_on_ready = false;
                         finished = true;
                         break;
@@ -696,7 +696,7 @@ impl OpenWorkshopApp {
         let Some(ref bundle) = self.active_bundle else { return };
         let Some(eng) = cat.engine(&bundle.mid) else { return };
 
-        let mut md = format!(
+        let mut md = tr_format!(
             "# OpenWorkshop Technical Sheet\n\n- **Vehicle:** {}\n- **Engine Code:** {}\n- **Power:** {}\n- **MID:** `{}`\n\n",
             eng.banner_title(),
             eng.ecode,
@@ -709,7 +709,7 @@ impl OpenWorkshopApp {
                 if let Some(ref sheets) = bundle.td_sheets {
                     for s in sheets {
                         let (labels, _) = cat.labels_for_root(&s.root);
-                        md.push_str(&format!(
+                        md.push_str(&tr_format!(
                             "## Technical Data (Sheet #{})\n\n| Item | Unit | Value |\n|---|---|---|\n",
                             s.key
                         ));
@@ -726,7 +726,7 @@ impl OpenWorkshopApp {
                 if let Some(ref sheets) = bundle.wa_sheets {
                     for s in sheets {
                         let (labels, _) = cat.labels_for_root(&s.root);
-                        md.push_str(&format!(
+                        md.push_str(&tr_format!(
                             "## Wheel Alignment (Sheet #{})\n\n| Item | Unit | Value |\n|---|---|---|\n",
                             s.key
                         ));
@@ -742,9 +742,9 @@ impl OpenWorkshopApp {
             Screen::Module(CategoryKind::ServiceSchedules) => {
                 if let Some(ref scheds) = bundle.schedules {
                     for sc in scheds {
-                        md.push_str(&format!("## Service Schedule `{}`\n\n", sc.key));
+                        md.push_str(&tr_format!("## Service Schedule `{}`\n\n", sc.key));
                         for srv in &sc.services {
-                            md.push_str(&format!(
+                            md.push_str(&tr_format!(
                                 "### Seq {} - {} km / {} mi / {} months (Std time: {} h)\n\n",
                                 srv.seq, srv.kms, srv.miles, srv.months, srv.std_time
                             ));
@@ -752,7 +752,7 @@ impl OpenWorkshopApp {
                                 for op in ops {
                                     md.push_str(&format!("- [ ] {}\n", op.op_text));
                                     if let Some(ref n) = op.note {
-                                        md.push_str(&format!("  - *Note:* {n}\n"));
+                                        md.push_str(&tr_format!("  - *Note:* {n}\n", n = n));
                                     }
                                 }
                             }
@@ -785,12 +785,12 @@ impl OpenWorkshopApp {
         let default_name = format!("openworkshop_{}_sheet.md", eng.mid);
         if let Some(dest) = rfd::FileDialog::new()
             .set_file_name(default_name)
-            .add_filter("Markdown Sheet", &["md"])
+            .add_filter(tr!("Markdown Sheet"), &["md"])
             .save_file()
         {
             match std::fs::write(&dest, md) {
-                Ok(_) => self.export_toast = Some(format!("Exported: {}", dest.display())),
-                Err(e) => self.export_toast = Some(format!("Export failed: {e}")),
+                Ok(_) => self.export_toast = Some(tr_format!("Exported: {}", dest.display())),
+                Err(e) => self.export_toast = Some(tr_format!("Export failed: {e}", e = e)),
             }
         }
     }
@@ -825,11 +825,11 @@ impl OpenWorkshopApp {
                         ui.image((tex.id(), Vec2::splat(24.0)));
                     }
                     let screen_label = match self.screen {
-                        Screen::ModelSelection => "OpenWorkshop - Model selection",
-                        Screen::ChooseCategory => "Choose data category",
+                        Screen::ModelSelection => tr!("OpenWorkshop - Model selection"),
+                        Screen::ChooseCategory => tr!("Choose data category"),
                         Screen::Module(k) => k.short_title(timing_drive.as_deref()),
-                        Screen::GlobalDtc => "Diagnostic trouble codes",
-                        Screen::GlobalReference => "Warning symbols & references",
+                        Screen::GlobalDtc => tr!("Diagnostic trouble codes"),
+                        Screen::GlobalReference => tr!("Warning symbols & references"),
                     };
                     ui.label(
                         RichText::new(screen_label)
@@ -839,10 +839,10 @@ impl OpenWorkshopApp {
                     );
                     ui.separator();
 
-                    if toolbar_nav_btn(ui, pal, "|◀", "Model Selection (F4)") {
+                    if toolbar_nav_btn(ui, pal, "|◀", tr!("Model Selection (F4)")) {
                         self.navigate_to(Screen::ModelSelection);
                     }
-                    if toolbar_nav_btn(ui, pal, "◀", "Back (Esc)") {
+                    if toolbar_nav_btn(ui, pal, "◀", tr!("Back (Esc)")) {
                         self.navigate_back();
                     }
                     ui.add_space(4.0);
@@ -885,7 +885,7 @@ impl OpenWorkshopApp {
                             let tip = if enabled {
                                 format!("{} ({cnt})", kind.short_title(timing_drive.as_deref()))
                             } else {
-                                format!(
+                                tr_format!(
                                     "{} - not available",
                                     kind.short_title(timing_drive.as_deref())
                                 )
@@ -913,19 +913,19 @@ impl OpenWorkshopApp {
         let Some(ref cat) = self.catalog else { return };
         let Some(ref bundle) = self.active_bundle else { return };
         let Some(eng) = cat.engine(&bundle.mid) else { return };
-        let line1 = format!("Make/Model  : {}", eng.banner_title());
-        let mut line2 = format!(
+        let line1 = tr_format!("Make/Model  : {}", eng.banner_title());
+        let mut line2 = tr_format!(
             "Engine code : {}",
             if eng.ecode.is_empty() { "-" } else { &eng.ecode }
         );
         if !eng.power.is_empty() {
-            line2.push_str(&format!("     Power: {}", eng.power));
+            line2.push_str(&tr_format!("     Power: {}", eng.power));
         }
         if !eng.fuel.is_empty() {
-            line2.push_str(&format!("     Fuel: {}", eng.fuel_label()));
+            line2.push_str(&tr_format!("     Fuel: {}", eng.fuel_label()));
         }
         if !eng.tun.is_empty() {
-            line2.push_str(&format!("     Tuned: {}", eng.tun));
+            line2.push_str(&tr_format!("     Tuned: {}", eng.tun));
         }
         line2.push_str(&format!("     MID: {}", eng.mid));
         let toast_opt = self.export_toast.clone();
@@ -957,13 +957,13 @@ impl OpenWorkshopApp {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if in_module {
                             if ui
-                                .button(RichText::new("Export Sheet").color(pal.text_primary))
+                                .button(RichText::new(tr!("Export Sheet")).color(pal.text_primary))
                                 .clicked()
                             {
                                 do_export = true;
                             }
                             if ui
-                                .button(RichText::new("◀ Categories").color(pal.text_primary))
+                                .button(RichText::new(tr!("◀ Categories")).color(pal.text_primary))
                                 .clicked()
                             {
                                 do_cats = true;
@@ -998,7 +998,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnHelp,
                         "F1",
-                        "Help & Safety Guide",
+                        tr!("Help & Safety Guide"),
                         self.show_help,
                     ) {
                         self.show_help = !self.show_help;
@@ -1009,7 +1009,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnBook,
                         "F2",
-                        "DTC Lookup",
+                        tr!("DTC Lookup"),
                         self.screen == Screen::GlobalDtc,
                     ) {
                         self.navigate_to(Screen::GlobalDtc);
@@ -1020,7 +1020,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnSetup,
                         "F3",
-                        "Set-up",
+                        tr!("Set-up"),
                         self.show_setup,
                     ) {
                         self.show_setup = !self.show_setup;
@@ -1031,7 +1031,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::TechData,
                         "F4",
-                        "Vehicles",
+                        tr!("Vehicles"),
                         self.screen == Screen::ModelSelection,
                     ) {
                         self.navigate_to(Screen::ModelSelection);
@@ -1042,7 +1042,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnSearch,
                         "F5",
-                        "Search",
+                        tr!("Search"),
                         self.show_search,
                     ) {
                         self.show_search = true;
@@ -1053,7 +1053,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnRecent,
                         "F6",
-                        "20x Recent",
+                        tr!("20x Recent"),
                         self.show_recent,
                     ) {
                         self.show_recent = !self.show_recent;
@@ -1067,7 +1067,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnVehType,
                         "F8",
-                        "Vehicle Type Filter (Cars / Vans / Trucks / Tractors)",
+                        tr!("Vehicle Type Filter (Cars / Vans / Trucks / Tractors)"),
                         vtype_active,
                     ) {
                         self.show_vehicle_type = !self.show_vehicle_type;
@@ -1078,7 +1078,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnInfo,
                         "F9",
-                        "Catalog Info",
+                        tr!("Catalog Info"),
                         self.show_info,
                     ) {
                         self.show_info = !self.show_info;
@@ -1096,7 +1096,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::BtnWiringRef,
                         "Ctrl+F10",
-                        "Electrical & Wiring Reference (DIN 72552, Abbreviations, Wire Colours)",
+                        tr!("Electrical & Wiring Reference (DIN 72552, Abbreviations, Wire Colours)"),
                         wiring_ref_active,
                     ) {
                         self.ref_tab = ReferenceTab::WiringHelp;
@@ -1115,7 +1115,7 @@ impl OpenWorkshopApp {
                         &self.icons,
                         IconId::Wls,
                         "Ctrl+F11",
-                        "Warning Symbols & Reference Banks",
+                        tr!("Warning Symbols & Reference Banks"),
                         symbols_active,
                     ) {
                         self.ref_tab = ReferenceTab::WarningLamps;
@@ -1131,7 +1131,7 @@ impl OpenWorkshopApp {
                                     &self.icons,
                                     IconId::BtnOk,
                                     "OK",
-                                    "Open Vehicle",
+                                    tr!("Open Vehicle"),
                                     false,
                                 ) {
                                     self.activate_vehicle(&mid, Screen::ChooseCategory);
@@ -1143,7 +1143,7 @@ impl OpenWorkshopApp {
                             &self.icons,
                             IconId::BtnOk,
                             "Esc",
-                            "Back",
+                            tr!("Back"),
                             false,
                         ) {
                             self.navigate_back();
@@ -1158,7 +1158,7 @@ impl OpenWorkshopApp {
         let prev_tab = self.ref_tab;
         ui.horizontal_wrapped(|ui| {
             ui.label(
-                RichText::new("Global Workshop Reference (Ctrl+F10 / Ctrl+F11)")
+                RichText::new(tr!("Global Workshop Reference (Ctrl+F10 / Ctrl+F11)"))
                     .strong()
                     .size(15.0)
                     .color(pal.accent_blue),
@@ -1167,32 +1167,32 @@ impl OpenWorkshopApp {
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::WiringHelp,
-                "Wiring Help & DIN 72552 (Ctrl+F10)",
+                tr!("Wiring Help & DIN 72552 (Ctrl+F10)"),
             );
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::Abbreviations,
-                format!("Abbreviations ({})", cat.general_ref.abbreviations.len()),
+                tr_format!("Abbreviations ({})", cat.general_ref.abbreviations.len()),
             );
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::WireColours,
-                "Wire Colours & Safety",
+                tr!("Wire Colours & Safety"),
             );
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::WarningLamps,
-                "Warning Symbols (Ctrl+F11)",
+                tr!("Warning Symbols (Ctrl+F11)"),
             );
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::AcPressure,
-                "AC Pressure (DIAPRESS)",
+                tr!("AC Pressure (DIAPRESS)"),
             );
             ui.selectable_value(
                 &mut self.ref_tab,
                 ReferenceTab::AlignmentNotes,
-                "Alignment Notes (WANOTES)",
+                tr!("Alignment Notes (WANOTES)"),
             );
         });
         ui.separator();
@@ -1204,13 +1204,13 @@ impl OpenWorkshopApp {
         match self.ref_tab {
             ReferenceTab::Abbreviations => {
                 ui.horizontal(|ui| {
-                    ui.label("Search abbreviation or meaning:");
+                    ui.label(tr!("Search abbreviation or meaning:"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.abbrev_filter)
                             .desired_width(260.0)
                             .hint_text("e.g. ABS, CAN, ECU, EGR, HO2S, TDC..."),
                     );
-                    if !self.abbrev_filter.is_empty() && ui.button("Clear").clicked() {
+                    if !self.abbrev_filter.is_empty() && ui.button(tr!("Clear")).clicked() {
                         self.abbrev_filter.clear();
                     }
                 });
@@ -1269,7 +1269,7 @@ impl OpenWorkshopApp {
                                 }
                                 if shown == 0 {
                                     ui.label(
-                                        RichText::new("No abbreviations match your filter.")
+                                        RichText::new(tr!("No abbreviations match your filter."))
                                             .color(pal.text_muted),
                                     );
                                 }
@@ -1283,7 +1283,7 @@ impl OpenWorkshopApp {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new("Wiring Diagram Colour Key (WDCOLKEY)")
+                            RichText::new(tr!("Wiring Diagram Colour Key (WDCOLKEY)"))
                                 .strong()
                                 .size(14.5)
                                 .color(pal.accent_blue),
@@ -1328,7 +1328,7 @@ impl OpenWorkshopApp {
                         if !cat.general_ref.safety_warnings.is_empty() {
                             ui.add_space(10.0);
                             ui.label(
-                                RichText::new("High-Voltage EV, Hybrid & Gas Safety Warnings")
+                                RichText::new(tr!("High-Voltage EV, Hybrid & Gas Safety Warnings"))
                                     .strong()
                                     .size(14.5)
                                     .color(pal.badge_red),
@@ -1392,85 +1392,85 @@ impl OpenWorkshopApp {
             pal,
             docs,
             &[],
-            "Reference Bank",
+            tr!("Reference Bank"),
             &mut self.ref_reader,
             actions,
         );
     }
 
-    fn help_context(&self) -> (&'static str, &'static [&'static str]) {
+    fn help_context(&self) -> (&'static str, Vec<&'static str>) {
         match self.screen {
             Screen::ModelSelection => (
-                "Model Selection (F4)",
-                &[
-                    "Pick Year, Manufacturer, Model range, and Engine across the 4 columns, then select an Engine code variant at the bottom.",
-                    "Double-click any variant or press Enter / OK to open Choose Data Category.",
-                    "Press F8 to filter by Vehicle Type (Cars, Vans, Trucks/HGV, Tractors, or EV/Hybrid/Gas).",
-                    "Press F5 (or Ctrl+K) to jump directly to any vehicle by engine code, model, or MID.",
-                    "The top quick-access icon bar previews available data modules live for the highlighted engine.",
+                tr!("Model Selection (F4)"),
+                vec![
+                    tr!("Pick Year, Manufacturer, Model range, and Engine across the 4 columns, then select an Engine code variant at the bottom."),
+                    tr!("Double-click any variant or press Enter / OK to open Choose Data Category."),
+                    tr!("Press F8 to filter by Vehicle Type (Cars, Vans, Trucks/HGV, Tractors, or EV/Hybrid/Gas)."),
+                    tr!("Press F5 (or Ctrl+K) to jump directly to any vehicle by engine code, model, or MID."),
+                    tr!("The top quick-access icon bar previews available data modules live for the highlighted engine."),
                 ],
             ),
             Screen::ChooseCategory => (
-                "Choose Data Category",
-                &[
-                    "Click any colored module button or icon tile to open that dataset for the active vehicle.",
-                    "Recessed/grayed buttons indicate categories not present in the archive for this engine.",
-                    "The Timing tile automatically switches between Timing belts, Timing chains, and Timing gears.",
-                    "Press Esc or F4 to return to Model Selection.",
+                tr!("Choose Data Category"),
+                vec![
+                    tr!("Click any colored module button or icon tile to open that dataset for the active vehicle."),
+                    tr!("Recessed/grayed buttons indicate categories not present in the archive for this engine."),
+                    tr!("The Timing tile automatically switches between Timing belts, Timing chains, and Timing gears."),
+                    tr!("Press Esc or F4 to return to Model Selection."),
                 ],
             ),
             Screen::Module(CategoryKind::TechnicalData)
             | Screen::Module(CategoryKind::WheelAlignment) => (
-                "Technical Data & Wheel Alignment",
-                &[
-                    "Click 'Complete data list' to expand/collapse every section, or click individual yellow-arrow bars.",
-                    "Click yellow warning triangles (!) to expand official inline TDNOTES footnotes.",
-                    "Click blue Diagram chips to open the interactive zoom/pan illustration viewer.",
-                    "Use the Filter box to search labels, values, and note contents live, or click Export Sheet to save Markdown.",
+                tr!("Technical Data & Wheel Alignment"),
+                vec![
+                    tr!("Click 'Complete data list' to expand/collapse every section, or click individual yellow-arrow bars."),
+                    tr!("Click yellow warning triangles (!) to expand official inline TDNOTES footnotes."),
+                    tr!("Click blue Diagram chips to open the interactive zoom/pan illustration viewer."),
+                    tr!("Use the Filter box to search labels, values, and note contents live, or click Export Sheet to save Markdown."),
                 ],
             ),
             Screen::Module(CategoryKind::ServiceSchedules) => (
-                "Service Schedules & Indicator Reset",
-                &[
-                    "Click any service interval row to expand its 7-phase workshop checklist joined live from SGOPS.IDF.",
-                    "Amber notes show official SGNOTES footnotes; '+charge' indicates additional chargeable work.",
-                    "Switch to the Service Indicator Reset tab for dashboard reset procedures.",
+                tr!("Service Schedules & Indicator Reset"),
+                vec![
+                    tr!("Click any service interval row to expand its 7-phase workshop checklist joined live from SGOPS.IDF."),
+                    tr!("Amber notes show official SGNOTES footnotes; '+charge' indicates additional chargeable work."),
+                    tr!("Switch to the Service Indicator Reset tab for dashboard reset procedures."),
                 ],
             ),
             Screen::Module(CategoryKind::RepairTimes) => (
-                "Repair Times & Workshop Estimator",
-                &[
-                    "Check one or more labour operations to calculate total standard hours and estimated workshop cost.",
-                    "Adjust the hourly rate inline or set your default currency and rate in F3 Set-up.",
+                tr!("Repair Times & Workshop Estimator"),
+                vec![
+                    tr!("Check one or more labour operations to calculate total standard hours and estimated workshop cost."),
+                    tr!("Adjust the hourly rate inline or set your default currency and rate in F3 Set-up."),
                 ],
             ),
             Screen::Module(CategoryKind::ServiceIllustrations) => (
-                "Service Illustrations & Zoom Viewer",
-                &[
-                    "Toggle the top checkboxes to filter Drain & refill locations, Serpentine belt routing, Jacking points, Cabin filter, and AC connectors.",
-                    "Click any card to open the full Zoom Graphic viewer with mouse-wheel zoom, click-drag pan, hotspot callouts, and PNG export.",
+                tr!("Service Illustrations & Zoom Viewer"),
+                vec![
+                    tr!("Toggle the top checkboxes to filter Drain & refill locations, Serpentine belt routing, Jacking points, Cabin filter, and AC connectors."),
+                    tr!("Click any card to open the full Zoom Graphic viewer with mouse-wheel zoom, click-drag pan, hotspot callouts, and PNG export."),
                 ],
             ),
             Screen::Module(_) => (
-                "Technical Document Reader",
-                &[
-                    "Use the left filter bar and system badges to narrow bulletins or system documents.",
-                    "Click blue Diagram chips to inspect schematics and interactive callouts.",
-                    "Click highlighted OBD fault code pills (e.g. P0420) to inspect full DTC details in a popup.",
+                tr!("Technical Document Reader"),
+                vec![
+                    tr!("Use the left filter bar and system badges to narrow bulletins or system documents."),
+                    tr!("Click blue Diagram chips to inspect schematics and interactive callouts."),
+                    tr!("Click highlighted OBD fault code pills (e.g. P0420) to inspect full DTC details in a popup."),
                 ],
             ),
             Screen::GlobalDtc => (
-                "Global DTC Code Browser (F2)",
-                &[
-                    "Search all OBD-II and manufacturer DTC codes by code prefix or fault description.",
-                    "Click any code to inspect cross-referenced vehicle diagnostic documents and jump straight to a matching vehicle.",
+                tr!("Global DTC Code Browser (F2)"),
+                vec![
+                    tr!("Search all OBD-II and manufacturer DTC codes by code prefix or fault description."),
+                    tr!("Click any code to inspect cross-referenced vehicle diagnostic documents and jump straight to a matching vehicle."),
                 ],
             ),
             Screen::GlobalReference => (
-                "Electrical & Workshop Reference Banks (Ctrl+F10 / Ctrl+F11)",
-                &[
-                    "Ctrl+F10 opens Wiring Diagram Help (DIN 72552 terminal codes), searchable Abbreviations, and the Wire Colour Key.",
-                    "Ctrl+F11 opens Dashboard Warning Symbols (WLS), AC Pressure Diagnosis (DIAPRESS), and Wheel Alignment Notes (WANOTES).",
+                tr!("Electrical & Workshop Reference Banks (Ctrl+F10 / Ctrl+F11)"),
+                vec![
+                    tr!("Ctrl+F10 opens Wiring Diagram Help (DIN 72552 terminal codes), searchable Abbreviations, and the Wire Colour Key."),
+                    tr!("Ctrl+F11 opens Dashboard Warning Symbols (WLS), AC Pressure Diagnosis (DIAPRESS), and Wheel Alignment Notes (WANOTES)."),
                 ],
             ),
         }
@@ -1732,15 +1732,17 @@ impl eframe::App for OpenWorkshopApp {
             show_info_modal(&ctx, &pal, &cat, &mut self.show_info);
         }
 
-        let (help_title, help_tips) = self.help_context();
-        show_help_modal(
-            &ctx,
-            &pal,
-            self.catalog.as_deref(),
-            &mut self.show_help,
-            help_title,
-            help_tips,
-        );
+        if self.show_help {
+            let (help_title, help_tips) = self.help_context();
+            show_help_modal(
+                &ctx,
+                &pal,
+                self.catalog.as_deref(),
+                &mut self.show_help,
+                help_title,
+                &help_tips,
+            );
+        }
 
         if splash_reset_auto {
             self.config.autodata_dir = None;
@@ -1784,7 +1786,7 @@ impl eframe::App for OpenWorkshopApp {
 
         if let Some(detail) = self.inline_dtc_popup.clone() {
             let mut keep_open = true;
-            egui::Window::new(format!("DTC Details - {}", detail.code))
+            egui::Window::new(tr_format!("DTC Details - {}", detail.code))
                 .id(egui::Id::unique("openworkshop_inline_dtc_popup"))
                 .open(&mut keep_open)
                 .default_size(egui::vec2(560.0, 380.0))
@@ -1831,7 +1833,7 @@ fn show_splash_screen(
                         .color(Color32::WHITE),
                 );
                 ui.label(
-                    RichText::new("Cross-Platform Native Rust Workshop Reference")
+                    RichText::new(tr!("Cross-Platform Native Rust Workshop Reference"))
                         .size(14.0)
                         .color(pal.banner_fg),
                 );
@@ -1845,12 +1847,12 @@ fn show_splash_screen(
                     ui.add_space(12.0);
                     ui.horizontal(|ui| {
                         if ui
-                            .button("Open F3 Set-up & Choose AutoData Directory...")
+                            .button(tr!("Open F3 Set-up & Choose AutoData Directory..."))
                             .clicked()
                         {
                             *show_setup = true;
                         }
-                        if ui.button("Reset to Auto-Detect").clicked() {
+                        if ui.button(tr!("Reset to Auto-Detect")).clicked() {
                             reset_auto = true;
                         }
                     });

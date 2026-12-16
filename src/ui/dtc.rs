@@ -41,19 +41,19 @@ pub fn show_global_dtc_screen(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            RichText::new("Global Diagnostic Trouble Codes (OBD-II / Manufacturer)")
+            RichText::new(tr!("Global Diagnostic Trouble Codes (OBD-II / Manufacturer)"))
                 .strong()
                 .size(15.5)
                 .color(pal.accent_blue),
         );
         ui.separator();
-        ui.label("Search:");
+        ui.label(tr!("Search:"));
         ui.add(
             egui::TextEdit::singleline(&mut state.query)
                 .desired_width(240.0)
-                .hint_text("e.g. P0420, misfire, oxygen sensor..."),
+                .hint_text(tr!("e.g. P0420, misfire, oxygen sensor...")),
         );
-        if !state.query.is_empty() && ui.button("Clear").clicked() {
+        if !state.query.is_empty() && ui.button(tr!("Clear")).clicked() {
             state.query.clear();
         }
     });
@@ -61,7 +61,7 @@ pub fn show_global_dtc_screen(
 
     ui.horizontal_wrapped(|ui| {
         if ui
-            .selectable_label(state.family.is_empty(), format!("All ({})", cat.stats.dtc))
+            .selectable_label(state.family.is_empty(), tr_format!("All ({})", cat.stats.dtc))
             .clicked()
         {
             state.family.clear();
@@ -115,7 +115,7 @@ pub fn show_global_dtc_screen(
                     ui.set_max_height(avail_h - 10.0);
 
                     ui.label(
-                        RichText::new(format!(
+                        RichText::new(tr_format!(
                             "Showing {} of {} matching codes",
                             state.results.len(),
                             state.total
@@ -193,7 +193,7 @@ pub fn show_global_dtc_screen(
                     } else {
                         ui.label(
                             RichText::new(
-                                "Select a DTC code to inspect details and vehicle document mentions.",
+                                tr!("Select a DTC code to inspect details and vehicle document mentions."),
                             )
                             .color(pal.text_muted),
                         );
@@ -220,7 +220,7 @@ pub fn render_dtc_detail(
     if !detail.cause.is_empty() {
         ui.add_space(3.0);
         ui.label(
-            RichText::new(format!("Probable cause: {}", detail.cause))
+            RichText::new(tr_format!("Probable cause: {}", detail.cause))
                 .size(12.5)
                 .color(pal.text_muted),
         );
@@ -228,7 +228,7 @@ pub fn render_dtc_detail(
     ui.separator();
 
     ui.label(
-        RichText::new(format!(
+        RichText::new(tr_format!(
             "Diagnostic Document Cross-References ({} document(s))",
             detail.mentions.len()
         ))
@@ -245,7 +245,7 @@ pub fn render_dtc_detail(
             if detail.mentions.is_empty() {
                 ui.label(
                     RichText::new(
-                        "No vehicle-specific diagnostic document mentions found for this code.",
+                        tr!("No vehicle-specific diagnostic document mentions found for this code."),
                     )
                     .color(pal.text_muted),
                 );
@@ -278,7 +278,7 @@ pub fn render_dtc_detail(
                             }
                             if let Some(ref mid) = m.sample_mid {
                                 if ui
-                                    .small_button(format!("Open {mid} ({} vehicles)", m.mid_count))
+                                    .small_button(tr_format!("Open {mid} ({} vehicles)", m.mid_count, mid = mid))
                                     .clicked()
                                 {
                                     actions.push(UiAction::JumpToMid(mid.clone()));
@@ -304,7 +304,7 @@ pub fn show_quick_search_modal(
     }
     let mut keep_open = *open;
     let mut picked = false;
-    egui::Window::new("F5 - Engine Code & Vehicle Quick Search")
+    egui::Window::new(tr!("F5 - Engine Code & Vehicle Quick Search"))
         .id(egui::Id::unique("openworkshop_quick_search_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(680.0, 440.0))
@@ -312,11 +312,11 @@ pub fn show_quick_search_modal(
         .collapsible(false)
         .show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Find:").strong());
+                ui.label(RichText::new(tr!("Find:")).strong());
                 let resp = ui.add(
                     egui::TextEdit::singleline(query)
                         .desired_width(f32::INFINITY)
-                        .hint_text("Type engine code (e.g. Z19DTH, 199B1.000), model (Golf 1.9 TDI), or MID (ALF00051)..."),
+                        .hint_text(tr!("Type engine code (e.g. Z19DTH, 199B1.000), model (Golf 1.9 TDI), or MID (ALF00051)...")),
                 );
                 resp.request_focus();
             });
@@ -324,11 +324,11 @@ pub fn show_quick_search_modal(
             let hits = cat.search_engines(query, None, 60);
             if query.trim().is_empty() {
                 ui.label(
-                    RichText::new("Enter an engine code, make/model, displacement, or MID to jump directly to a vehicle.")
+                    RichText::new(tr!("Enter an engine code, make/model, displacement, or MID to jump directly to a vehicle."))
                         .color(pal.text_muted),
                 );
             } else if hits.is_empty() {
-                ui.label(RichText::new("No vehicles match that query.").color(pal.text_muted));
+                ui.label(RichText::new(tr!("No vehicles match that query.")).color(pal.text_muted));
             } else {
                 ScrollArea::vertical().show(ui, |ui| {
                     for (i, eng) in hits.iter().enumerate() {
@@ -392,7 +392,7 @@ pub fn show_recent_vehicles_modal(
     }
     let mut keep_open = *open;
     let mut picked = false;
-    egui::Window::new("F6 - Last 20 Vehicles (20x)")
+    egui::Window::new(tr!("F6 - Last 20 Vehicles (20x)"))
         .id(egui::Id::unique("openworkshop_recent_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(580.0, 380.0))
@@ -401,7 +401,7 @@ pub fn show_recent_vehicles_modal(
         .show(ctx, |ui| {
             if recent_mids.is_empty() {
                 ui.label(
-                    RichText::new("No vehicles opened yet. Select any vehicle from Model Selection to populate your 20x history.")
+                    RichText::new(tr!("No vehicles opened yet. Select any vehicle from Model Selection to populate your 20x history."))
                         .color(pal.text_muted),
                 );
             } else {
@@ -475,17 +475,17 @@ pub fn show_setup_modal(
         *dir_edit_buf = current_dir.display().to_string();
     }
 
-    egui::Window::new("F3 - Set-up & Preferences")
+    egui::Window::new(tr!("F3 - Set-up & Preferences"))
         .id(egui::Id::unique("openworkshop_setup_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(600.0, 440.0))
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .collapsible(false)
         .show(ctx, |ui| {
-            ui.heading("AutoData Directory");
+            ui.heading(tr!("AutoData Directory"));
             ui.label(
                 RichText::new(
-                    "Folder containing COMMON/, ENG/, and GRAPHICS/ .IDF files (for example ADCDA2).",
+                    tr!("Folder containing COMMON/, ENG/, and GRAPHICS/ .IDF files (for example ADCDA2)."),
                 )
                 .size(12.0),
             );
@@ -498,7 +498,7 @@ pub fn show_setup_modal(
                         .hint_text(r"e.g. C:\ADCDA2"),
                 );
                 if ui
-                    .add_enabled(!is_loading, egui::Button::new("Apply"))
+                    .add_enabled(!is_loading, egui::Button::new(tr!("Apply")))
                     .clicked()
                 {
                     let entered = PathBuf::from(dir_edit_buf.trim());
@@ -519,21 +519,21 @@ pub fn show_setup_modal(
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Archive Key (optional):").size(12.0));
+                ui.label(RichText::new(tr!("Archive Key (optional):")).size(12.0));
                 ui.add_enabled(
                     !is_loading,
                     egui::TextEdit::singleline(key_edit_buf)
                         .desired_width(305.0)
-                        .hint_text("Leave blank for 3.45 (CDA3.44), or enter key / 40-hex SHA-1"),
+                        .hint_text(tr!("Leave blank for 3.45 (CDA3.44), or enter key / 40-hex SHA-1")),
                 );
             });
             ui.horizontal(|ui| {
                 if ui
-                    .add_enabled(!is_loading, egui::Button::new("Browse Folder..."))
+                    .add_enabled(!is_loading, egui::Button::new(tr!("Browse Folder...")))
                     .clicked()
                 {
                     if let Some(folder) = rfd::FileDialog::new()
-                        .set_title("Select AutoData Directory (containing COMMON/, ENG/, GRAPHICS/ .IDF files)")
+                        .set_title(tr!("Select AutoData Directory (containing COMMON/, ENG/, GRAPHICS/ .IDF files)"))
                         .pick_folder()
                     {
                         let resolved = find_idf_root(&folder).unwrap_or(folder);
@@ -553,7 +553,7 @@ pub fn show_setup_modal(
                     }
                 }
                 if ui
-                    .add_enabled(!is_loading, egui::Button::new("Reset to Auto-Detect"))
+                    .add_enabled(!is_loading, egui::Button::new(tr!("Reset to Auto-Detect")))
                     .clicked()
                 {
                     action = Some(SetupAction::ResetAutoDetect);
@@ -563,13 +563,13 @@ pub fn show_setup_modal(
                         .map(|(p, v)| format!(" ({p} / {v})"))
                         .unwrap_or_default();
                     ui.label(
-                        RichText::new(format!("Loaded cleanly{ver_suffix}"))
+                        RichText::new(tr_format!("Loaded cleanly{ver_suffix}", ver_suffix = ver_suffix))
                             .size(12.0)
                             .color(Color32::from_rgb(26, 148, 56)),
                     );
                 } else if !is_loading && !is_valid_autodata_dir(&PathBuf::from(dir_edit_buf.trim())) {
                     ui.label(
-                        RichText::new("COMMON/MIDS.IDF not found at entered path")
+                        RichText::new(tr!("COMMON/MIDS.IDF not found at entered path"))
                             .size(12.0)
                             .color(Color32::from_rgb(202, 32, 28)),
                     );
@@ -598,7 +598,7 @@ pub fn show_setup_modal(
                     .inner_margin(egui::Margin::symmetric(10, 8))
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new("Could not open selected AutoData Directory")
+                            RichText::new(tr!("Could not open selected AutoData Directory"))
                                 .strong()
                                 .size(12.5)
                                 .color(Color32::from_rgb(202, 32, 28)),
@@ -606,7 +606,7 @@ pub fn show_setup_modal(
                         ui.label(RichText::new(err).size(11.5));
                         if has_loaded_catalog {
                             ui.label(
-                                RichText::new(format!(
+                                RichText::new(tr_format!(
                                     "Your previous working archive ({}) is still active.",
                                     current_dir.display()
                                 ))
@@ -620,38 +620,38 @@ pub fn show_setup_modal(
             if let Some(cfg_path) = AppConfig::config_path() {
                 ui.add_space(2.0);
                 ui.label(
-                    RichText::new(format!("Config file: {}", cfg_path.display()))
+                    RichText::new(tr_format!("Config file: {}", cfg_path.display()))
                         .size(11.0)
                         .monospace(),
                 );
             }
 
             ui.separator();
-            ui.heading("Appearance");
+            ui.heading(tr!("Appearance"));
             ui.horizontal(|ui| {
-                ui.label("Theme:");
+                ui.label(tr!("Theme:"));
                 if ui
-                    .selectable_value(&mut cfg.theme, AppTheme::ClassicWorkshop, "Classic Light")
+                    .selectable_value(&mut cfg.theme, AppTheme::ClassicWorkshop, tr!("Classic Light"))
                     .changed()
                 {
                     cfg.save();
                 }
                 if ui
-                    .selectable_value(&mut cfg.theme, AppTheme::WorkshopDark, "Workshop Dark")
+                    .selectable_value(&mut cfg.theme, AppTheme::WorkshopDark, tr!("Workshop Dark"))
                     .changed()
                 {
                     cfg.save();
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("UI Scale:");
+                ui.label(tr!("UI Scale:"));
                 if ui
                     .add(egui::Slider::new(&mut cfg.ui_scale, 0.80..=1.60).step_by(0.05))
                     .changed()
                 {
                     cfg.save();
                 }
-                if ui.small_button("Normal (1.0)").clicked() {
+                if ui.small_button(tr!("Normal (1.0)")).clicked() {
                     cfg.ui_scale = 1.0;
                     cfg.save();
                 }
@@ -660,7 +660,7 @@ pub fn show_setup_modal(
                 if ui
                     .checkbox(
                         &mut cfg.borderless_fullscreen,
-                        "Borderless Fullscreen (F11 toggles anytime; starts maximized otherwise)",
+                        tr!("Borderless Fullscreen (F11 toggles anytime; starts maximized otherwise)"),
                     )
                     .changed()
                 {
@@ -672,16 +672,16 @@ pub fn show_setup_modal(
             });
 
             ui.separator();
-            ui.heading("Workshop Labour Rate (Repair Times Estimator)");
+            ui.heading(tr!("Workshop Labour Rate (Repair Times Estimator)"));
             ui.horizontal(|ui| {
-                ui.label("Currency:");
+                ui.label(tr!("Currency:"));
                 if ui
                     .add(egui::TextEdit::singleline(&mut cfg.currency_symbol).desired_width(40.0))
                     .changed()
                 {
                     cfg.save();
                 }
-                ui.label("Hourly Rate:");
+                ui.label(tr!("Hourly Rate:"));
                 if ui
                     .add(egui::DragValue::new(&mut cfg.hourly_rate).range(0.0..=500.0))
                     .changed()
@@ -691,7 +691,7 @@ pub fn show_setup_modal(
             });
             ui.add_space(6.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Close").clicked() {
+                if ui.button(tr!("Close")).clicked() {
                     close_clicked = true;
                 }
             });
@@ -707,7 +707,7 @@ pub fn show_info_modal(ctx: &egui::Context, pal: &Palette, cat: &Catalog, open: 
         return;
     }
     let mut keep_open = *open;
-    egui::Window::new("F9 - OpenWorkshop Catalog Information")
+    egui::Window::new(tr!("F9 - OpenWorkshop Catalog Information"))
         .id(egui::Id::unique("openworkshop_info_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(540.0, 420.0))
@@ -715,24 +715,24 @@ pub fn show_info_modal(ctx: &egui::Context, pal: &Palette, cat: &Catalog, open: 
         .collapsible(false)
         .show(ctx, |ui| {
             ui.label(
-                RichText::new("OpenWorkshop (Native Cross-Platform Rust)")
+                RichText::new(tr!("OpenWorkshop (Native Cross-Platform Rust)"))
                     .strong()
                     .size(16.0)
                     .color(pal.accent_blue),
             );
             ui.label(
-                RichText::new("Offline-first workshop technical reference reading directly from .IDF archive containers on demand.")
+                RichText::new(tr!("Offline-first workshop technical reference reading directly from .IDF archive containers on demand."))
                     .color(pal.text_muted),
             );
             ui.label(
-                RichText::new(format!("AutoData Directory: {}", cat.autodata_dir.display()))
+                RichText::new(tr_format!("AutoData Directory: {}", cat.autodata_dir.display()))
                     .monospace()
                     .size(11.5)
                     .color(pal.text_muted),
             );
             if let Some((ref prod, ref ver)) = cat.verinfo {
                 ui.label(
-                    RichText::new(format!("Archive Release: {prod} (VersionNo {ver})"))
+                    RichText::new(tr_format!("Archive Release: {prod} (VersionNo {ver})", prod = prod, ver = ver))
                         .size(11.5)
                         .color(pal.text_muted),
                 );
@@ -740,30 +740,30 @@ pub fn show_info_modal(ctx: &egui::Context, pal: &Palette, cat: &Catalog, open: 
             ui.separator();
             let s = &cat.stats;
             egui::Grid::new("info_stats_grid").striped(true).show(ui, |ui| {
-                stat_row(ui, pal, "Manufacturers / Models / Engines", &format!("{} / {} / {}", s.manufacturers, s.models, s.engines));
-                stat_row(ui, pal, "Diagnostic Trouble Codes (DTC)", &format!("{}", s.dtc));
-                stat_row(ui, pal, "Technical Data / Alignment / RT Sheets", &format!("{} / {} / {}", s.td_sheets, s.wa_sheets, s.rt_sheets));
-                stat_row(ui, pal, "Known Fixes & Bulletins (TSB.IDF)", &format!("{}", s.tsb_bulletins));
-                stat_row(ui, pal, "Timing Procedures (TB.IDF)", &format!("{}", s.timing_procedures));
-                stat_row(ui, pal, "Service Schedules (SGOPS / SGNOTES)", &format!("{} / {}", s.sgops_indexed, s.sgnotes_loaded));
-                stat_row(ui, pal, "Technical Note Banks (TDNOTES.IDF)", &format!("{} chunks", s.tdnotes_chunks));
-                stat_row(ui, pal, "Graphics Indexed (24 .IDF Containers)", &format!("{} diagrams", s.graphics_indexed));
-                stat_row(ui, pal, "Vehicle Link Maps (MIDLINKS.IDF)", &format!("{} vehicles", s.midlinks_indexed));
+                stat_row(ui, pal, tr!("Manufacturers / Models / Engines"), &format!("{} / {} / {}", s.manufacturers, s.models, s.engines));
+                stat_row(ui, pal, tr!("Diagnostic Trouble Codes (DTC)"), &format!("{}", s.dtc));
+                stat_row(ui, pal, tr!("Technical Data / Alignment / RT Sheets"), &format!("{} / {} / {}", s.td_sheets, s.wa_sheets, s.rt_sheets));
+                stat_row(ui, pal, tr!("Known Fixes & Bulletins (TSB.IDF)"), &format!("{}", s.tsb_bulletins));
+                stat_row(ui, pal, tr!("Timing Procedures (TB.IDF)"), &format!("{}", s.timing_procedures));
+                stat_row(ui, pal, tr!("Service Schedules (SGOPS / SGNOTES)"), &format!("{} / {}", s.sgops_indexed, s.sgnotes_loaded));
+                stat_row(ui, pal, tr!("Technical Note Banks (TDNOTES.IDF)"), &tr_format!("{} chunks", s.tdnotes_chunks));
+                stat_row(ui, pal, tr!("Graphics Indexed (24 .IDF Containers)"), &tr_format!("{} diagrams", s.graphics_indexed));
+                stat_row(ui, pal, tr!("Vehicle Link Maps (MIDLINKS.IDF)"), &tr_format!("{} vehicles", s.midlinks_indexed));
             });
             ui.separator();
-            ui.label(RichText::new("Keyboard Shortcuts").strong().color(pal.accent_blue));
-            ui.label("• F1          - Context-Sensitive Help & Safety Warnings");
-            ui.label("• F2          - Global DTC Code Browser");
-            ui.label("• F3          - Set-up (AutoData Directory, Theme, Scale, Labour Rate)");
-            ui.label("• F4          - Return to Model Selection");
-            ui.label("• F5 / Ctrl+K - Quick Search (Engine Code / Model / MID)");
-            ui.label("• F6          - Last 20x Recently Viewed Vehicles");
-            ui.label("• F8          - Vehicle Type Filter (Cars / Vans / Trucks / Tractors / EV-Hybrid)");
-            ui.label("• F9          - Catalog Information");
-            ui.label("• F11         - Toggle Borderless Fullscreen");
-            ui.label("• Ctrl+F10    - Electrical & Wiring Reference (DIN 72552, Abbreviations, Wire Colours)");
-            ui.label("• Ctrl+F11    - Warning Symbols & Global Reference Banks (WLS/WANOTES/DIAPRESS)");
-            ui.label("• Enter / Esc - Confirm vehicle / close popup or navigate back");
+            ui.label(RichText::new(tr!("Keyboard Shortcuts")).strong().color(pal.accent_blue));
+            ui.label(tr!("• F1          - Context-Sensitive Help & Safety Warnings"));
+            ui.label(tr!("• F2          - Global DTC Code Browser"));
+            ui.label(tr!("• F3          - Set-up (AutoData Directory, Theme, Scale, Labour Rate)"));
+            ui.label(tr!("• F4          - Return to Model Selection"));
+            ui.label(tr!("• F5 / Ctrl+K - Quick Search (Engine Code / Model / MID)"));
+            ui.label(tr!("• F6          - Last 20x Recently Viewed Vehicles"));
+            ui.label(tr!("• F8          - Vehicle Type Filter (Cars / Vans / Trucks / Tractors / EV-Hybrid)"));
+            ui.label(tr!("• F9          - Catalog Information"));
+            ui.label(tr!("• F11         - Toggle Borderless Fullscreen"));
+            ui.label(tr!("• Ctrl+F10    - Electrical & Wiring Reference (DIN 72552, Abbreviations, Wire Colours)"));
+            ui.label(tr!("• Ctrl+F11    - Warning Symbols & Global Reference Banks (WLS/WANOTES/DIAPRESS)"));
+            ui.label(tr!("• Enter / Esc - Confirm vehicle / close popup or navigate back"));
         });
     *open = keep_open;
 }
@@ -782,7 +782,7 @@ pub fn show_vehicle_type_modal(
     let mut keep_open = *open;
     let mut chosen: Option<VehicleClass> = None;
 
-    egui::Window::new("F8 - Select Vehicle Type")
+    egui::Window::new(tr!("F8 - Select Vehicle Type"))
         .id(egui::Id::unique("openworkshop_vehicle_type_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(520.0, 360.0))
@@ -790,7 +790,7 @@ pub fn show_vehicle_type_modal(
         .collapsible(false)
         .show(ctx, |ui| {
             ui.label(
-                RichText::new("Filter the Model Selection catalog by vehicle class:")
+                RichText::new(tr!("Filter the Model Selection catalog by vehicle class:"))
                     .color(pal.text_muted),
             );
             ui.add_space(6.0);
@@ -831,7 +831,7 @@ pub fn show_vehicle_type_modal(
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 badge_pill(
                                     ui,
-                                    &format!("{cnt} engines"),
+                                    &tr_format!("{cnt} engines", cnt = cnt),
                                     if sel { pal.banner_bg } else { pal.accordion_open_bg },
                                     if sel { pal.banner_fg } else { pal.accent_blue },
                                 );
@@ -865,7 +865,7 @@ pub fn show_help_modal(
     }
     let mut keep_open = *open;
 
-    egui::Window::new(format!("F1 - Help: {context_title}"))
+    egui::Window::new(tr_format!("F1 - Help: {context_title}", context_title = context_title))
         .id(egui::Id::unique("openworkshop_help_modal"))
         .open(&mut keep_open)
         .default_size(egui::vec2(640.0, 480.0))
@@ -881,7 +881,7 @@ pub fn show_help_modal(
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         ui.label(
-                            RichText::new(format!("Current Screen: {context_title}"))
+                            RichText::new(tr_format!("Current Screen: {context_title}", context_title = context_title))
                                 .strong()
                                 .size(14.5)
                                 .color(pal.accent_blue),
@@ -894,7 +894,7 @@ pub fn show_help_modal(
 
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("Function Keys & Navigation")
+                    RichText::new(tr!("Function Keys & Navigation"))
                         .strong()
                         .size(14.0)
                         .color(pal.accent_blue),
@@ -903,25 +903,25 @@ pub fn show_help_modal(
                     .striped(true)
                     .spacing([14.0, 4.0])
                     .show(ui, |ui| {
-                        help_key_row(ui, "F1", "Open this context-sensitive Help & Safety guide");
-                        help_key_row(ui, "F2", "Global Diagnostic Trouble Code (DTC) lookup across all codes");
-                        help_key_row(ui, "F3", "Set-up: AutoData Directory, Classic/Dark theme, UI scale, labour rate");
-                        help_key_row(ui, "F4", "Return to 4-column Model Selection");
-                        help_key_row(ui, "F5 / Ctrl+K", "Quick Search by engine code, make, model, or MID");
-                        help_key_row(ui, "F6", "20x Recent Vehicles quick switcher");
-                        help_key_row(ui, "F8", "Vehicle Type filter (Cars / Vans / Trucks / Tractors / EV-Hybrid)");
-                        help_key_row(ui, "F9", "Catalog coverage statistics & directory info");
-                        help_key_row(ui, "F11", "Toggle borderless fullscreen mode");
-                        help_key_row(ui, "Ctrl+F10", "Electrical & Wiring Reference: DIN 72552, Abbreviations, Wire Colours");
-                        help_key_row(ui, "Ctrl+F11", "Warning Symbols (WLS), AC Pressure Diagnosis, Alignment Notes");
-                        help_key_row(ui, "Enter / Esc", "Confirm vehicle selection / close popup or navigate back");
+                        help_key_row(ui, "F1", tr!("Open this context-sensitive Help & Safety guide"));
+                        help_key_row(ui, "F2", tr!("Global Diagnostic Trouble Code (DTC) lookup across all codes"));
+                        help_key_row(ui, "F3", tr!("Set-up: AutoData Directory, Classic/Dark theme, UI scale, labour rate"));
+                        help_key_row(ui, "F4", tr!("Return to 4-column Model Selection"));
+                        help_key_row(ui, "F5 / Ctrl+K", tr!("Quick Search by engine code, make, model, or MID"));
+                        help_key_row(ui, "F6", tr!("20x Recent Vehicles quick switcher"));
+                        help_key_row(ui, "F8", tr!("Vehicle Type filter (Cars / Vans / Trucks / Tractors / EV-Hybrid)"));
+                        help_key_row(ui, "F9", tr!("Catalog coverage statistics & directory info"));
+                        help_key_row(ui, "F11", tr!("Toggle borderless fullscreen mode"));
+                        help_key_row(ui, "Ctrl+F10", tr!("Electrical & Wiring Reference: DIN 72552, Abbreviations, Wire Colours"));
+                        help_key_row(ui, "Ctrl+F11", tr!("Warning Symbols (WLS), AC Pressure Diagnosis, Alignment Notes"));
+                        help_key_row(ui, "Enter / Esc", tr!("Confirm vehicle selection / close popup or navigate back"));
                     });
 
                 if let Some(c) = cat {
                     if !c.general_ref.safety_warnings.is_empty() {
                         ui.add_space(10.0);
                         ui.label(
-                            RichText::new("Official Workshop Safety Notices (EV / Hybrid / Gas)")
+                            RichText::new(tr!("Official Workshop Safety Notices (EV / Hybrid / Gas)"))
                                 .strong()
                                 .size(14.0)
                                 .color(pal.badge_red),

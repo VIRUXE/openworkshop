@@ -26,13 +26,13 @@ pub fn show_doc_list_reader(
 ) {
     if docs.is_empty() && direct_graphics.is_empty() {
         ui.label(
-            RichText::new(format!("No {section_title} records linked to this vehicle."))
+            RichText::new(tr_format!("No {section_title} records linked to this vehicle.", section_title = section_title))
                 .color(pal.text_muted),
         );
         return;
     }
 
-    // Collect distinct filter badges (e.g. TSB fixtypes like "ABS/Brakes", "Fuel system")
+    // Collect distinct filter badges (e.g. TSB fixtypes like tr!("ABS/Brakes"), tr!("Fuel system"))
     let mut all_badges: Vec<String> = Vec::new();
     for d in docs {
         for b in &d.badges {
@@ -53,7 +53,7 @@ pub fn show_doc_list_reader(
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new(format!("Direct Diagrams ({}):", direct_graphics.len()))
+                        RichText::new(tr_format!("Direct Diagrams ({}):", direct_graphics.len()))
                             .strong()
                             .size(12.5)
                             .color(pal.accent_blue),
@@ -143,13 +143,13 @@ pub fn show_doc_list_reader(
                     ui.add(
                         egui::TextEdit::singleline(&mut state.list_filter)
                             .desired_width(f32::INFINITY)
-                            .hint_text("Filter list..."),
+                            .hint_text(tr!("Filter list...")),
                     );
                     if !all_badges.is_empty() && all_badges.len() <= 20 {
                         ui.add_space(3.0);
                         ui.horizontal_wrapped(|ui| {
                             if ui
-                                .selectable_label(state.active_badge_filter.is_none(), "All")
+                                .selectable_label(state.active_badge_filter.is_none(), tr!("All"))
                                 .clicked()
                             {
                                 state.active_badge_filter = None;
@@ -245,7 +245,7 @@ pub fn show_doc_list_reader(
                             ui.add(
                                 egui::TextEdit::singleline(&mut state.body_filter)
                                     .desired_width(180.0)
-                                    .hint_text("Find in document..."),
+                                    .hint_text(tr!("Find in document...")),
                             );
                         });
                     });
@@ -273,7 +273,7 @@ pub fn show_doc_list_reader(
                             render_doc_body(ui, pal, doc, &state.body_filter, actions);
                         });
                 } else {
-                    ui.label(RichText::new("Select a document from the list.").color(pal.text_muted));
+                    ui.label(RichText::new(tr!("Select a document from the list.")).color(pal.text_muted));
                 }
                 });
             });
@@ -294,7 +294,7 @@ pub fn render_doc_body(
     if !doc.grefs.is_empty() {
         ui.horizontal_wrapped(|ui| {
             ui.label(
-                RichText::new("Figures:")
+                RichText::new(tr!("Figures:"))
                     .strong()
                     .size(12.0)
                     .color(pal.text_muted),
@@ -313,7 +313,7 @@ pub fn render_doc_body(
                 if ui.add(btn).clicked() {
                     actions.push(UiAction::OpenImage {
                         img_id: gid.clone(),
-                        title: format!("{} - Figure {gid}", doc.key),
+                        title: tr_format!("{} - Figure {gid}", doc.key, gid = gid),
                         doc_hint: Some(doc.key.clone()),
                     });
                 }
@@ -465,7 +465,7 @@ fn render_tsb_parts_summary(ui: &mut Ui, pal: &Palette, raw: &Value) {
                 .inner_margin(egui::Margin::same(8))
                 .show(ui, |ui| {
                     ui.label(
-                        RichText::new("Replacement Parts Referenced")
+                        RichText::new(tr!("Replacement Parts Referenced"))
                             .strong()
                             .size(13.0)
                             .color(pal.warn_fg),
@@ -480,7 +480,7 @@ fn render_tsb_parts_summary(ui: &mut Ui, pal: &Palette, raw: &Value) {
                                 badge_pill(ui, &format!("P/N {pno}"), pal.accordion_open_bg, pal.accent_blue);
                             }
                             if !qty.is_empty() {
-                                ui.label(RichText::new(format!("Qty: {qty}")).color(pal.text_muted));
+                                ui.label(RichText::new(tr_format!("Qty: {qty}", qty = qty)).color(pal.text_muted));
                             }
                         });
                     }

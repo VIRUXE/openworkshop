@@ -38,18 +38,18 @@ pub fn show_service_module(
         ui.selectable_value(
             &mut state.active_tab,
             ServiceSubTab::Schedules,
-            RichText::new(format!("Service Schedules ({})", schedules.len())).strong(),
+            RichText::new(tr_format!("Service Schedules ({})", schedules.len())).strong(),
         );
         ui.selectable_value(
             &mut state.active_tab,
             ServiceSubTab::IndicatorReset,
-            RichText::new(format!("Service Indicator Reset ({})", si_docs.len())).strong(),
+            RichText::new(tr_format!("Service Indicator Reset ({})", si_docs.len())).strong(),
         );
         if !sgsum_docs.is_empty() {
             ui.selectable_value(
                 &mut state.active_tab,
                 ServiceSubTab::SummarySheets,
-                RichText::new(format!("Summary Sheets ({})", sgsum_docs.len())).strong(),
+                RichText::new(tr_format!("Summary Sheets ({})", sgsum_docs.len())).strong(),
             );
         }
         if state.active_tab == ServiceSubTab::Schedules {
@@ -65,11 +65,11 @@ pub fn show_service_module(
                 }
                 ui.separator();
             }
-            ui.label("Filter task:");
+            ui.label(tr!("Filter task:"));
             ui.add(
                 egui::TextEdit::singleline(&mut state.filter)
                     .desired_width(200.0)
-                    .hint_text("e.g. engine oil, brake fluid..."),
+                    .hint_text(tr!("e.g. engine oil, brake fluid...")),
             );
         }
     });
@@ -82,7 +82,7 @@ pub fn show_service_module(
                 .or_else(|| schedules.first())
             else {
                 ui.label(
-                    RichText::new("No service schedules linked to this vehicle.")
+                    RichText::new(tr!("No service schedules linked to this vehicle."))
                         .color(pal.text_muted),
                 );
                 return;
@@ -95,7 +95,7 @@ pub fn show_service_module(
                 pal,
                 si_docs,
                 &[],
-                "Service Indicator Reset",
+                tr!("Service Indicator Reset"),
                 &mut state.si_reader,
                 actions,
             );
@@ -106,7 +106,7 @@ pub fn show_service_module(
                 pal,
                 sgsum_docs,
                 &[],
-                "Service Summary Sheets",
+                tr!("Service Summary Sheets"),
                 &mut state.sgsum_reader,
                 actions,
             );
@@ -160,30 +160,30 @@ fn show_schedule_detail(
                     header_parts.push(format!("{} km", srv.kms));
                 }
                 if !srv.miles.is_empty() && srv.miles != "0" {
-                    header_parts.push(format!("{} miles", srv.miles));
+                    header_parts.push(tr_format!("{} miles", srv.miles));
                 }
                 if !srv.months.is_empty() && srv.months != "0" {
                     if let Some(ref tmpl) = srv.disp_str_text {
                         header_parts.push(tmpl.replace("%s", &srv.months));
                     } else {
-                        header_parts.push(format!("{} months", srv.months));
+                        header_parts.push(tr_format!("{} months", srv.months));
                     }
                 }
                 if !srv.hours.is_empty() && srv.hours != "0" {
-                    header_parts.push(format!("{} hrs", srv.hours));
+                    header_parts.push(tr_format!("{} hrs", srv.hours));
                 }
                 if header_parts.is_empty() {
-                    header_parts.push(format!("Service Seq {}", srv.seq));
+                    header_parts.push(tr_format!("Service Seq {}", srv.seq));
                 }
                 let mut title = header_parts.join(" / ");
                 if let Some(ref vt) = srv.var_text {
                     title.push_str(&format!("  -  {vt}"));
                 }
                 if !srv.std_time.is_empty() && srv.std_time != "0" {
-                    title.push_str(&format!("   [Std time: {} h]", srv.std_time));
+                    title.push_str(&tr_format!("   [Std time: {} h]", srv.std_time));
                 }
                 if srv.add_serv == "1" {
-                    title.push_str("  (Additional Service)");
+                    title.push_str(tr!("  (Additional Service)"));
                 }
 
                 let seq_key = format!("{}:{idx}", srv.seq);
@@ -226,7 +226,7 @@ fn show_schedule_detail(
                             ui.set_min_width(row_w);
                             if by_phase.is_empty() {
                                 ui.label(
-                                    RichText::new("No operation lines attached to this sequence.")
+                                    RichText::new(tr!("No operation lines attached to this sequence."))
                                         .color(pal.text_muted),
                                 );
                             }
@@ -235,7 +235,7 @@ fn show_schedule_detail(
                                     .sg_phases
                                     .get(&phase_num)
                                     .map(|s| format!("{phase_num} · {s}"))
-                                    .unwrap_or_else(|| format!("Phase {phase_num}"));
+                                    .unwrap_or_else(|| tr_format!("Phase {phase_num}", phase_num = phase_num));
                                 ui.add_space(3.0);
                                 ui.label(
                                     RichText::new(phase_title)
@@ -268,7 +268,7 @@ fn show_schedule_detail(
                                                 if op.at_add_charge {
                                                     badge_pill(
                                                         ui,
-                                                        "▲ +charge",
+                                                        tr!("▲ +charge"),
                                                         pal.warn_bg,
                                                         pal.warn_fg,
                                                     );
@@ -282,7 +282,7 @@ fn show_schedule_detail(
                                                     .inner_margin(egui::Margin::symmetric(6, 2))
                                                     .show(ui, |ui| {
                                                         ui.label(
-                                                            RichText::new(format!("Note: {note}"))
+                                                            RichText::new(tr_format!("Note: {note}", note = note))
                                                                 .size(12.0)
                                                                 .color(pal.warn_fg),
                                                         );

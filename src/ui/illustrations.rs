@@ -81,7 +81,7 @@ pub fn show_service_illustrations(
 ) {
     if items.is_empty() {
         ui.label(
-            RichText::new("No service illustrations linked to this vehicle.")
+            RichText::new(tr!("No service illustrations linked to this vehicle."))
                 .color(pal.text_muted),
         );
         return;
@@ -123,7 +123,7 @@ pub fn show_service_illustrations(
         .collect();
 
     if visible.is_empty() {
-        ui.label(RichText::new("Enable one or more categories above to display illustrations.").color(pal.text_muted));
+        ui.label(RichText::new(tr!("Enable one or more categories above to display illustrations.")).color(pal.text_muted));
         return;
     }
 
@@ -213,7 +213,7 @@ pub fn show_service_illustrations(
                                         p.text(
                                             img_rect.center(),
                                             egui::Align2::CENTER_CENTER,
-                                            format!("Image {} unavailable", item.img_id),
+                                            tr_format!("Image {} unavailable", item.img_id),
                                             FontId::proportional(12.5),
                                             pal.text_muted,
                                         );
@@ -227,7 +227,7 @@ pub fn show_service_illustrations(
                                             egui::StrokeKind::Inside,
                                         );
                                     }
-                                    img_resp.on_hover_text("Click to open Zoom Graphic & Callouts")
+                                    img_resp.on_hover_text(tr!("Click to open Zoom Graphic & Callouts"))
                                 })
                                 .inner
                             })
@@ -331,7 +331,7 @@ pub fn show_zoom_viewer_window(
     );
     let mut keep_open = state.open;
 
-    egui::Window::new(format!("Zoom graphic - {}", state.title))
+    egui::Window::new(tr_format!("Zoom graphic - {}", state.title))
         .id(egui::Id::unique("openworkshop_zoom_graphic_win"))
         .open(&mut keep_open)
         .default_size(win_size)
@@ -354,7 +354,7 @@ pub fn show_zoom_viewer_window(
                     );
                 }
                 ui.separator();
-                if ui.button("Fit").clicked() {
+                if ui.button(tr!("Fit")).clicked() {
                     state.fit_mode = true;
                     state.pan = Vec2::ZERO;
                 }
@@ -382,25 +382,25 @@ pub fn show_zoom_viewer_window(
                 }
                 ui.separator();
                 if state.hotspots.is_some() {
-                    ui.checkbox(&mut state.show_hotspots, "Show callout boxes");
-                    ui.checkbox(&mut state.show_wire_colours, "Wire colours");
+                    ui.checkbox(&mut state.show_hotspots, tr!("Show callout boxes"));
+                    ui.checkbox(&mut state.show_wire_colours, tr!("Wire colours"));
                 }
                 ui.separator();
-                if ui.button("Save PNG...").clicked() {
+                if ui.button(tr!("Save PNG...")).clicked() {
                     if let Some(raw) = cat.idf.read_image(&state.img_id) {
                         if let Ok(img) = image::load_from_memory(&raw) {
                             if let Some(dest) = rfd::FileDialog::new()
                                 .set_file_name(format!("openworkshop_{}.png", state.img_id))
-                                .add_filter("PNG image", &["png"])
+                                .add_filter(tr!("PNG image"), &["png"])
                                 .save_file()
                             {
                                 match img.save(&dest) {
                                     Ok(_) => {
                                         state.save_status =
-                                            Some(format!("Saved to {}", dest.display()));
+                                            Some(tr_format!("Saved to {}", dest.display()));
                                     }
                                     Err(e) => {
-                                        state.save_status = Some(format!("Save failed: {e}"));
+                                        state.save_status = Some(tr_format!("Save failed: {e}", e = e));
                                     }
                                 }
                             }
@@ -533,7 +533,7 @@ pub fn show_zoom_viewer_window(
                         }
 
                         if let Some(sp) = hovered_spot {
-                            let mut lines = vec![format!("Callout {} (type {})", sp.label, sp.spot_type)];
+                            let mut lines = vec![tr_format!("Callout {} (type {})", sp.label, sp.spot_type)];
                             if let Some(ref hs) = state.hotspots {
                                 let norm_lbl = sp
                                     .label
@@ -542,7 +542,7 @@ pub fn show_zoom_viewer_window(
                                     .join(" ")
                                     .to_lowercase();
                                 if let Some(col_name) = hs.wd_colours.get(&norm_lbl) {
-                                    lines.push(format!("Wire colour: {col_name}"));
+                                    lines.push(tr_format!("Wire colour: {col_name}", col_name = col_name));
                                 }
                                 for leg in &hs.legends {
                                     if let Some(descs) = leg.labels.get(&sp.label) {
@@ -559,7 +559,7 @@ pub fn show_zoom_viewer_window(
                     p.text(
                         canvas_rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        format!("Illustration {} was not found in the .IDF graphics containers.", state.img_id),
+                        tr_format!("Illustration {} was not found in the .IDF graphics containers.", state.img_id),
                         FontId::proportional(14.0),
                         pal.text_muted,
                     );
@@ -580,7 +580,7 @@ pub fn show_zoom_viewer_window(
                                 ui.set_max_height(canvas_h - 16.0);
 
                                 ui.label(
-                                    RichText::new("Callout Legend (Document-Scoped)")
+                                    RichText::new(tr!("Callout Legend (Document-Scoped)"))
                                         .strong()
                                         .size(13.0)
                                         .color(pal.accent_blue),
@@ -588,10 +588,10 @@ pub fn show_zoom_viewer_window(
                                 ui.add(
                                     egui::TextEdit::singleline(&mut state.legend_filter)
                                         .desired_width(f32::INFINITY)
-                                        .hint_text("Filter callouts or wire codes..."),
+                                        .hint_text(tr!("Filter callouts or wire codes...")),
                                 );
                                 if state.selected_label.is_some()
-                                    && ui.small_button("Clear selection").clicked()
+                                    && ui.small_button(tr!("Clear selection")).clicked()
                                 {
                                     state.selected_label = None;
                                 }
@@ -605,7 +605,7 @@ pub fn show_zoom_viewer_window(
                                         if let Some(ref hs) = state.hotspots {
                                             if state.show_wire_colours {
                                                 ui.label(
-                                                    RichText::new("Wiring Colour Codes")
+                                                    RichText::new(tr!("Wiring Colour Codes"))
                                                         .strong()
                                                         .color(pal.accent_blue),
                                                 );
@@ -629,7 +629,7 @@ pub fn show_zoom_viewer_window(
 
                                             if hs.legends.is_empty() && !spots.is_empty() {
                                                 ui.label(
-                                                    RichText::new(format!(
+                                                    RichText::new(tr_format!(
                                                         "{} interactive hotspot region(s) detected on diagram.",
                                                         spots.len()
                                                     ))
