@@ -78,18 +78,15 @@ impl IdfStore {
         };
 
         let midlinks_path = find_ci_file(root, "COMMON", "MIDLINKS.IDF")
-            .ok_or_else(|| format!("COMMON/MIDLINKS.IDF not found under {}", root.display()))?;
+            .ok_or_else(|| tr_format!("COMMON/MIDLINKS.IDF not found under {}", root.display()))?;
         let midlinks = IdfArchive::open_with_keys(&midlinks_path, &key_ring).map_err(|err| {
             if let Some((prod, ver)) = read_verinfo(root) {
-                format!(
-                    "Could not decrypt AutoData archive (detected {prod} / VersionNo {ver}). \
-                     Each AutoData release uses a different .IDF Blowfish key; built-in keys currently support AutoData 3.45 (CDA3.44 / 9.200). \
-                     Enter the passphrase or 40-char SHA-1 hex key for {prod} in F3 Set-up -> Archive Key, or pick an AutoData 3.45 directory. ({err})"
+                tr_format!(
+                    "Could not decrypt AutoData {prod} (version {ver}). Enter the archive key in F3 Set-up or choose a supported AutoData directory (3.45 / 3.41 PT-PT). ({err})", prod = prod, ver = ver, err = err
                 )
             } else {
-                format!(
-                    "Could not decrypt .IDF containers under {}. Check that this folder is a supported AutoData 3.45 (CDA3.44) archive or supply its Archive Key in F3 Set-up. ({err})",
-                    root.display()
+                tr_format!(
+                    "Could not decrypt .IDF archives in {}. Choose a supported AutoData directory (3.45 / 3.41 PT-PT) or enter the archive key in F3 Set-up. ({err})", root.display(), err = err
                 )
             }
         })?;

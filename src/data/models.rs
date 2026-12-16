@@ -94,11 +94,11 @@ impl EngineEntry {
 
     pub fn fuel_label(&self) -> &str {
         match self.fuel.as_str() {
-            "P" | "p" => "Petrol",
-            "D" | "d" => "Diesel",
-            "E" | "e" => "Electric",
-            "H" | "h" => "Hybrid",
-            "G" | "g" => "LPG / Gas",
+            "P" | "p" => tr!("Petrol"),
+            "D" | "d" => tr!("Diesel"),
+            "E" | "e" => tr!("Electric"),
+            "H" | "h" => tr!("Hybrid"),
+            "G" | "g" => tr!("LPG / Gas"),
             other => other,
         }
     }
@@ -305,12 +305,12 @@ impl IllustrationGroup {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::DrainRefill => "Drain and refill locations",
-            Self::SerpentineBelt => "Serpentine belt routing",
-            Self::JackingPoints => "Jacking points",
-            Self::CabinFilter => "Cabin filter",
-            Self::AcConnectors => "AC service connectors",
-            Self::VehicleIdAndOther => "VIN / Cyl. head / OBD / Battery",
+            Self::DrainRefill => tr!("Drain and refill locations"),
+            Self::SerpentineBelt => tr!("Serpentine belt routing"),
+            Self::JackingPoints => tr!("Jacking points"),
+            Self::CabinFilter => tr!("Cabin filter"),
+            Self::AcConnectors => tr!("AC service connectors"),
+            Self::VehicleIdAndOther => tr!("VIN / Cyl. head / OBD / Battery"),
         }
     }
 }
@@ -404,23 +404,23 @@ impl VehicleClass {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::All => "All Vehicles",
-            Self::Cars => "Passenger Cars",
-            Self::Vans => "Light Commercial / Vans",
-            Self::Trucks => "Trucks / HGV & Buses",
-            Self::Agricultural => "Agricultural / Tractors",
-            Self::AltFuel => "Hybrid / Electric / Gas / Flex",
+            Self::All => tr!("All Vehicles"),
+            Self::Cars => tr!("Passenger Cars"),
+            Self::Vans => tr!("Light Commercial / Vans"),
+            Self::Trucks => tr!("Trucks / HGV & Buses"),
+            Self::Agricultural => tr!("Agricultural / Tractors"),
+            Self::AltFuel => tr!("Hybrid / Electric / Gas / Flex"),
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::All => "Show every car, van, truck, bus, and tractor in the catalog",
-            Self::Cars => "Petrol, diesel, hybrid, electric, LPG, and flex-fuel passenger cars",
-            Self::Vans => "Light commercial delivery vans and panel vans",
-            Self::Trucks => "Heavy goods vehicles (HGV), trucks, and coaches/buses",
-            Self::Agricultural => "Agricultural machinery and tractors",
-            Self::AltFuel => "Hybrid, battery electric (EV), LPG/CNG bi-fuel, and E85 flex-fuel models",
+            Self::All => tr!("Show every car, van, truck, bus, and tractor in the catalog"),
+            Self::Cars => tr!("Petrol, diesel, hybrid, electric, LPG, and flex-fuel passenger cars"),
+            Self::Vans => tr!("Light commercial delivery vans and panel vans"),
+            Self::Trucks => tr!("Heavy goods vehicles (HGV), trucks, and coaches/buses"),
+            Self::Agricultural => tr!("Agricultural machinery and tractors"),
+            Self::AltFuel => tr!("Hybrid, battery electric (EV), LPG/CNG bi-fuel, and E85 flex-fuel models"),
         }
     }
 

@@ -64,7 +64,7 @@ impl Catalog {
         mut progress: impl FnMut(&str),
     ) -> Result<Self, String> {
         let mids_path = find_ci_file(autodata_dir, "COMMON", "MIDS.IDF").ok_or_else(|| {
-            format!(
+            tr_format!(
                 "COMMON/MIDS.IDF not found under {}. Open F3 Set-up and set the AutoData Directory to your folder containing COMMON/, ENG/, and GRAPHICS/ .IDF files.",
                 autodata_dir.display()
             )
@@ -74,10 +74,10 @@ impl Catalog {
         let lang_sub = detect_language_subdir(autodata_dir);
         let verinfo = read_verinfo(autodata_dir);
 
-        progress("Opening .IDF container directory tables...");
+        progress(tr!("Opening .IDF container directory tables..."));
         let idf = IdfStore::open_with_key(autodata_dir, custom_key)?;
 
-        progress("Loading SCRIPT labels, strings, and reference tables...");
+        progress(tr!("Loading SCRIPT labels, strings, and reference tables..."));
         let script = find_ci_file(autodata_dir, &lang_sub, "SCRIPT.IDF")
             .and_then(|p| IdfArchive::open_with_keys(&p, &key_ring).ok())
             .map(|a| parsers::parse_script_tables(&a))
@@ -95,7 +95,7 @@ impl Catalog {
 
         let sg_phases = extract_sg_phases(&script);
 
-        progress("Decrypting & indexing vehicle tree from COMMON/MIDS.IDF...");
+        progress(tr!("Decrypting & indexing vehicle tree from COMMON/MIDS.IDF..."));
         let mids_arch = IdfArchive::open_with_keys(&mids_path, &key_ring)?;
 
         let mut mans_raw: HashMap<String, Manufacturer> = HashMap::new();
@@ -299,7 +299,7 @@ impl Catalog {
             })
             .collect();
 
-        progress("Indexing Diagnostic Trouble Codes from ENG/EOBD2.IDF & ENG/DTC.IDF...");
+        progress(tr!("Indexing Diagnostic Trouble Codes from ENG/EOBD2.IDF & ENG/DTC.IDF..."));
         let mut dtc_map: HashMap<String, DtcSummary> = HashMap::with_capacity(8_000);
         if let Some(ref eobd2) = idf.eobd2 {
             let _ = eobd2.for_each_chunk(|_, payload| {

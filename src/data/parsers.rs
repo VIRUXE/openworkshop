@@ -792,7 +792,7 @@ pub fn parse_adb_sheet(
         if !val.is_empty() {
             items.insert(iid, val);
         } else if !refs.is_empty() {
-            items.insert(iid, format!("See note {}", refs.join(", ")));
+            items.insert(iid, tr_format!("See note {}", refs.join(", ")));
         }
     }
 
@@ -910,8 +910,8 @@ pub fn derive_torque_and_fluid_cards(
                     format!("{val} {unit}")
                 };
                 let location = grp
-                    .strip_prefix("Tightening torques > ")
-                    .unwrap_or("Tightening torques");
+                    .strip_prefix(tr!("Tightening torques > "))
+                    .unwrap_or(tr!("Tightening torques"));
                 torques.push(json!({
                     "location": location,
                     "fastener": name,
@@ -922,8 +922,8 @@ pub fn derive_torque_and_fluid_cards(
                 }));
             } else if is_fluid_group(grp) {
                 let system = grp
-                    .strip_prefix("Lubricants and capacities > ")
-                    .unwrap_or("Lubricants & capacities");
+                    .strip_prefix(tr!("Lubricants and capacities > "))
+                    .unwrap_or(tr!("Lubricants and capacities"));
                 let display_val = if unit.is_empty() || val.contains(unit) {
                     val.clone()
                 } else {
@@ -1553,9 +1553,9 @@ pub fn parse_tsb_doc(key: &str, raw: &[u8]) -> Option<DocView> {
     let mut fixtypes: Vec<String> = Vec::new();
     let mut section = String::from("header");
     let mut part_headers: Vec<String> = vec![
-        "Description".into(),
-        "Part number".into(),
-        "Quantity".into(),
+        tr!("Description").into(),
+        tr!("Part number").into(),
+        tr!("Quantity").into(),
     ];
     let mut parts_rows: Vec<Value> = Vec::new();
     let mut blocks: Vec<Value> = Vec::new();
@@ -2571,27 +2571,27 @@ fn is_table_row_tag(base: &str) -> bool {
 
 pub fn family_system_name(family: &str) -> &'static str {
     match family.to_uppercase().as_str() {
-        "ABS" => "Anti-lock braking system",
-        "AC" => "Air conditioning",
-        "ECL" => "Electrical component locations",
-        "KP" => "Key operation and programming",
-        "PO" => "ECM pinouts and test values",
-        "SD" => "SRS self-diagnosis",
-        "SI" => "Service interval indicator",
-        "SL" => "Engine management layout",
-        "SRS" => "Airbags and restraints",
-        "WD" => "Wiring diagrams",
-        "DIAPRESS" => "AC pressure diagnosis",
-        "EM" | "EMTS" | "EMGEN" => "Engine management",
-        "BD" => "Battery disconnection & reconnection",
-        "EPB" => "Electric parking brake",
-        "GUIDEDDIAG" => "Guided diagnostics",
-        "SGSUM" => "Service summary sheets",
-        "TPMS" => "Tyre pressure monitoring system",
-        "WANOTES" => "Wheel alignment notes",
-        "WDCDHLP" => "Wiring diagram help & DIN 72552",
-        "WLS" => "Dashboard warning symbols",
-        _ => "Workshop reference",
+        "ABS" => tr!("Anti-lock braking system"),
+        "AC" => tr!("Air conditioning"),
+        "ECL" => tr!("Electrical component locations"),
+        "KP" => tr!("Key operation and programming"),
+        "PO" => tr!("ECM pinouts and test values"),
+        "SD" => tr!("SRS self-diagnosis"),
+        "SI" => tr!("Service interval indicator"),
+        "SL" => tr!("Engine management layout"),
+        "SRS" => tr!("Airbags and restraints"),
+        "WD" => tr!("Wiring diagrams"),
+        "DIAPRESS" => tr!("AC pressure diagnosis"),
+        "EM" | "EMTS" | "EMGEN" => tr!("Engine management"),
+        "BD" => tr!("Battery disconnection & reconnection"),
+        "EPB" => tr!("Electric parking brake"),
+        "GUIDEDDIAG" => tr!("Guided diagnostics"),
+        "SGSUM" => tr!("Service summary sheets"),
+        "TPMS" => tr!("Tyre pressure monitoring system"),
+        "WANOTES" => tr!("Wheel alignment notes"),
+        "WDCDHLP" => tr!("Wiring diagram help & DIN 72552"),
+        "WLS" => tr!("Dashboard warning symbols"),
+        _ => tr!("Workshop reference"),
     }
 }
 
@@ -2649,91 +2649,91 @@ fn clean_html_text(raw: &str) -> String {
 
 fn classify_service_illustration(cat: &str) -> Option<(IllustrationGroup, &'static str)> {
     match cat {
-        "SB" => Some((IllustrationGroup::SerpentineBelt, "Serpentine belt routing")),
-        "PF" => Some((IllustrationGroup::CabinFilter, "Cabin / pollen filter")),
-        "JP" => Some((IllustrationGroup::JackingPoints, "Jacking points")),
-        "ACSC" => Some((IllustrationGroup::AcConnectors, "AC service connectors")),
-        "GF" => Some((IllustrationGroup::DrainRefill, "Manual transmission")),
-        "GFAT" => Some((IllustrationGroup::DrainRefill, "Automatic transmission")),
-        "DFAT" => Some((IllustrationGroup::DrainRefill, "AT final drive / differential")),
-        "FA" => Some((IllustrationGroup::DrainRefill, "Front axle / differential")),
-        "RA" => Some((IllustrationGroup::DrainRefill, "Rear axle / differential")),
-        "TF" => Some((IllustrationGroup::DrainRefill, "Transfer box")),
+        "SB" => Some((IllustrationGroup::SerpentineBelt, tr!("Serpentine belt routing"))),
+        "PF" => Some((IllustrationGroup::CabinFilter, tr!("Cabin / pollen filter"))),
+        "JP" => Some((IllustrationGroup::JackingPoints, tr!("Jacking points"))),
+        "ACSC" => Some((IllustrationGroup::AcConnectors, tr!("AC service connectors"))),
+        "GF" => Some((IllustrationGroup::DrainRefill, tr!("Manual transmission"))),
+        "GFAT" => Some((IllustrationGroup::DrainRefill, tr!("Automatic transmission"))),
+        "DFAT" => Some((IllustrationGroup::DrainRefill, tr!("AT final drive / differential"))),
+        "FA" => Some((IllustrationGroup::DrainRefill, tr!("Front axle / differential"))),
+        "RA" => Some((IllustrationGroup::DrainRefill, tr!("Rear axle / differential"))),
+        "TF" => Some((IllustrationGroup::DrainRefill, tr!("Transfer box"))),
         "ASMT1" | "ASMT2" | "ASMT3" | "ASMT4" => {
-            Some((IllustrationGroup::DrainRefill, "Automated manual transmission"))
+            Some((IllustrationGroup::DrainRefill, tr!("Automated manual transmission")))
         }
-        "DPFtank1" | "DPFtank2" => Some((IllustrationGroup::DrainRefill, "DPF additive tank")),
+        "DPFtank1" | "DPFtank2" => Some((IllustrationGroup::DrainRefill, tr!("DPF additive tank"))),
         "SCRtank1" | "SCRtank2" | "SCRtank3" => {
-            Some((IllustrationGroup::DrainRefill, "AdBlue / SCR tank"))
+            Some((IllustrationGroup::DrainRefill, tr!("AdBlue / SCR tank")))
         }
         "VIN" | "VINPKK" => Some((
             IllustrationGroup::VehicleIdAndOther,
-            "Vehicle identification / VIN plate",
+            tr!("Vehicle identification / VIN plate"),
         )),
         "CYLH" => Some((
             IllustrationGroup::VehicleIdAndOther,
-            "Cylinder head tightening sequence",
+            tr!("Cylinder head tightening sequence"),
         )),
         "DTCDLC" => Some((
             IllustrationGroup::VehicleIdAndOther,
-            "Diagnostic link connector (OBD)",
+            tr!("Diagnostic link connector (OBD)"),
         )),
         "BDLOC1" | "BDLOC2" | "BDLOC3" | "BDLOC4" => {
-            Some((IllustrationGroup::VehicleIdAndOther, "Battery location"))
+            Some((IllustrationGroup::VehicleIdAndOther, tr!("Battery location")))
         }
-        "CABT" => Some((IllustrationGroup::VehicleIdAndOther, "Cab tilt")),
+        "CABT" => Some((IllustrationGroup::VehicleIdAndOther, tr!("Cab tilt"))),
         _ => None,
     }
 }
 
 fn classify_module_graphic(cat: &str) -> Option<(&'static str, &'static str)> {
     match cat {
-        "ECLF" => Some(("ecl", "Fuse boxes & relay plates")),
-        "ECLG" => Some(("ecl", "Earth / ground points")),
-        "EMCD" => Some(("em", "Engine management wiring diagram")),
-        "EMEB" => Some(("em", "Engine management control module / fuses")),
-        "ABSD" => Some(("abs", "ABS wiring diagram")),
-        "ABSL" => Some(("abs", "ABS component locations")),
-        "ABDL" => Some(("srs", "Airbag / SRS component locations")),
-        "ACCD" => Some(("ac", "Air conditioning wiring diagram")),
-        "ACEB" => Some(("ac", "Air conditioning fuses & relays")),
-        "ACF" => Some(("ac", "Air conditioning component locations")),
-        "ACSC" => Some(("ac", "AC service connectors")),
-        "DTCDLC" => Some(("dtcdocs", "Diagnostic link connector (OBD)")),
-        "DTCABSDLC" => Some(("dtcdocs", "ABS diagnostic connector")),
-        "DTCIMDLC" => Some(("dtcdocs", "Immobilizer diagnostic connector")),
-        "DTCTRANSDLC" => Some(("dtcdocs", "Transmission diagnostic connector")),
-        "BDLOC1" | "BDLOC2" | "BDLOC3" | "BDLOC4" => Some(("bd", "Battery location")),
-        "WDAC" => Some(("wd", "WD: Air conditioning")),
-        "WDAT" => Some(("wd", "WD: Automatic transmission")),
-        "WDBCM" => Some(("wd", "WD: Body control module (BCM)")),
-        "WDCAN" => Some(("wd", "WD: CAN / Data bus network")),
-        "WDCL" => Some(("wd", "WD: Central locking")),
-        "WDCOMM" => Some(("wd", "WD: Communications / Multiplex")),
-        "WDCS" => Some(("wd", "WD: Charging & starting")),
-        "WDDLC" => Some(("wd", "WD: Diagnostic connector")),
-        "WDEC" => Some(("wd", "WD: Engine cooling fan")),
-        "WDEL" => Some(("wd", "WD: Exterior lighting")),
-        "WDEP" => Some(("wd", "WD: Electric windows")),
-        "WDEPB" => Some(("wd", "WD: Electric parking brake")),
-        "WDEPS" => Some(("wd", "WD: Electric power steering")),
-        "WDFI" => Some(("wd", "WD: Fuel injection / Engine")),
-        "WDH" => Some(("wd", "WD: Horn")),
-        "WDHS" => Some(("wd", "WD: Heated screens / mirrors")),
-        "WDICE" => Some(("wd", "WD: Audio / Infotainment")),
-        "WDIL" => Some(("wd", "WD: Interior lighting")),
-        "WDM" => Some(("wd", "WD: Electric mirrors")),
-        "WDMT" => Some(("wd", "WD: Manual / ASM transmission")),
-        "WDNAV" => Some(("wd", "WD: Navigation")),
-        "WDPD" => Some(("wd", "WD: Power distribution / Fuses")),
-        "WDPH" => Some(("wd", "WD: Parking aid / Park distance")),
-        "WDR" => Some(("wd", "WD: Roof / Convertible top")),
-        "WDSC" => Some(("wd", "WD: Cruise control")),
-        "WDSR" => Some(("wd", "WD: Sunroof")),
-        "WDSS" => Some(("wd", "WD: Heated seats")),
-        "WDVAN" => Some(("wd", "WD: Vehicle / Van auxiliary")),
-        "WDW" => Some(("wd", "WD: Wipers & washers")),
-        "WDWS" => Some(("wd", "WD: Warning / Instrument cluster")),
+        "ECLF" => Some(("ecl", tr!("Fuse boxes & relay plates"))),
+        "ECLG" => Some(("ecl", tr!("Earth / ground points"))),
+        "EMCD" => Some(("em", tr!("Engine management wiring diagram"))),
+        "EMEB" => Some(("em", tr!("Engine management control module / fuses"))),
+        "ABSD" => Some(("abs", tr!("ABS wiring diagram"))),
+        "ABSL" => Some(("abs", tr!("ABS component locations"))),
+        "ABDL" => Some(("srs", tr!("Airbag / SRS component locations"))),
+        "ACCD" => Some(("ac", tr!("Air conditioning wiring diagram"))),
+        "ACEB" => Some(("ac", tr!("Air conditioning fuses & relays"))),
+        "ACF" => Some(("ac", tr!("Air conditioning component locations"))),
+        "ACSC" => Some(("ac", tr!("AC service connectors"))),
+        "DTCDLC" => Some(("dtcdocs", tr!("Diagnostic link connector (OBD)"))),
+        "DTCABSDLC" => Some(("dtcdocs", tr!("ABS diagnostic connector"))),
+        "DTCIMDLC" => Some(("dtcdocs", tr!("Immobilizer diagnostic connector"))),
+        "DTCTRANSDLC" => Some(("dtcdocs", tr!("Transmission diagnostic connector"))),
+        "BDLOC1" | "BDLOC2" | "BDLOC3" | "BDLOC4" => Some(("bd", tr!("Battery location"))),
+        "WDAC" => Some(("wd", tr!("WD: Air conditioning"))),
+        "WDAT" => Some(("wd", tr!("WD: Automatic transmission"))),
+        "WDBCM" => Some(("wd", tr!("WD: Body control module (BCM)"))),
+        "WDCAN" => Some(("wd", tr!("WD: CAN / Data bus network"))),
+        "WDCL" => Some(("wd", tr!("WD: Central locking"))),
+        "WDCOMM" => Some(("wd", tr!("WD: Communications / Multiplex"))),
+        "WDCS" => Some(("wd", tr!("WD: Charging & starting"))),
+        "WDDLC" => Some(("wd", tr!("WD: Diagnostic connector"))),
+        "WDEC" => Some(("wd", tr!("WD: Engine cooling fan"))),
+        "WDEL" => Some(("wd", tr!("WD: Exterior lighting"))),
+        "WDEP" => Some(("wd", tr!("WD: Electric windows"))),
+        "WDEPB" => Some(("wd", tr!("WD: Electric parking brake"))),
+        "WDEPS" => Some(("wd", tr!("WD: Electric power steering"))),
+        "WDFI" => Some(("wd", tr!("WD: Fuel injection / Engine"))),
+        "WDH" => Some(("wd", tr!("WD: Horn"))),
+        "WDHS" => Some(("wd", tr!("WD: Heated screens / mirrors"))),
+        "WDICE" => Some(("wd", tr!("WD: Audio / Infotainment"))),
+        "WDIL" => Some(("wd", tr!("WD: Interior lighting"))),
+        "WDM" => Some(("wd", tr!("WD: Electric mirrors"))),
+        "WDMT" => Some(("wd", tr!("WD: Manual / ASM transmission"))),
+        "WDNAV" => Some(("wd", tr!("WD: Navigation"))),
+        "WDPD" => Some(("wd", tr!("WD: Power distribution / Fuses"))),
+        "WDPH" => Some(("wd", tr!("WD: Parking aid / Park distance"))),
+        "WDR" => Some(("wd", tr!("WD: Roof / Convertible top"))),
+        "WDSC" => Some(("wd", tr!("WD: Cruise control"))),
+        "WDSR" => Some(("wd", tr!("WD: Sunroof"))),
+        "WDSS" => Some(("wd", tr!("WD: Heated seats"))),
+        "WDVAN" => Some(("wd", tr!("WD: Vehicle / Van auxiliary"))),
+        "WDW" => Some(("wd", tr!("WD: Wipers & washers"))),
+        "WDWS" => Some(("wd", tr!("WD: Warning / Instrument cluster"))),
         _ => None,
     }
 }
