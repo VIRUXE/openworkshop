@@ -136,16 +136,18 @@ jobs:
           fi
 
           cat > /tmp/release_notes.md <<'EOF'
-          ## OpenWorkshop Alpha Release
+          ## OpenWorkshop v0.1.0
 
-          > [!WARNING]
-          > **Alpha Software**: Core vehicle lookup, technical data, service schedules, repair times, timing procedures, known fixes, wiring/system docs, DTC browser, and interactive zoom diagrams work today, while some secondary `.IDF` files and regional selectors are still in progress.
+          > [!NOTE]
+          > **Early release (v0.1.0)**: Core vehicle lookup, technical data, service schedules, repair times, timing procedures, known fixes, wiring/system docs, DTC browser, and interactive zoom diagrams work today, while some secondary `.IDF` files and regional selectors are still in progress.
 
           ### Highlights
           - **Direct AutoData `.IDF` Reader**: Point `F3 Set-up -> AutoData Directory` straight at your local AutoData installation folder (`COMMON/`, `ENG/`, `GRAPHICS/`) with no VMs, no Wine, and no legacy 32-bit DLLs.
+          - **Built-in archive keys**: AutoData 3.45 (`CDA3.44` / `VersionNo 9.200`) and AutoData 3.41 PT-PT (`CDA3.38` / `VersionNo 8.500`) decrypt out of the box; other releases accept a custom `Archive Key` (passphrase or 40-char hex SHA-1) or the `AUTODATA_KEY` env var.
+          - **European Portuguese UI**: Full pt-PT localization of workshop screens, help, estimates, exports and technical labels, with system-language detection and a manual override in the F3 dialog.
+          - **Safe `F3 Set-up` Reloading**: Keeps your active archive open if a newly chosen directory fails to decrypt, displays detected `VERINFO.DAT` version diagnostics inline, and auto-detects localized language folders.
           - **Native Cross-Platform Builds**: Prebuilt single-file binaries for **Windows x86_64**, **Linux x86_64**, **macOS Apple Silicon (aarch64)**, and **macOS Intel (x86_64)**.
           - **Clean-Room BYOD**: Zero proprietary vehicle data, diagrams, or vendor assets are bundled.
-          - **Safe `F3 Set-up` Reloading & Multi-Key Support**: Keeps your active archive open if a newly chosen directory fails to decrypt, displays detected `VERINFO.DAT` version diagnostics inline, auto-detects localized language folders, and supports supplying a custom `Archive Key` (passphrase or 40-char hex SHA-1) or `AUTODATA_KEY` env var for other AutoData releases (built-in key currently targets AutoData 3.45 / `CDA3.44`).
 
           ### Getting Started
           1. Download the archive for your OS below and extract it.
